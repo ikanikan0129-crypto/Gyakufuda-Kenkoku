@@ -935,7 +935,7 @@
 
     function maybeRunCpu() {
       clearTimeout(state.cpuTimer);
-      if (state.phase === "gameover") return;
+      if (state.phase === "gameover" || state.suspendedSkill || state.pendingSkillCtx) return;
       const p = currentPlayer();
       if (!p.isCpu) return;
 
@@ -971,6 +971,11 @@
     }
 
     function nextTurn() {
+      if (state.suspendedSkill || state.pendingSkillCtx || state.chainQueue.length > 0 || state.pendingDiscardCount > 0) {
+        addLog("未解決の技札・連鎖があるため、ターン終了を保留しました。");
+        renderAll();
+        return;
+      }
       state.turnIndex = (state.turnIndex + 1) % state.playerCount;
       state.phase = "draw";
       state.chainCount = 0;
@@ -1151,6 +1156,16 @@
             if (state.pendingDiscardCount === 0) processChainQueue(true);
             return;
           }
+
+          if (f.kind === "skill") {
+            const ok = confirm(`技札「${f.name}」を捨てて発動しますか？\n（キャンセルすると手番のまま戻ります）`);
+            if (!ok) {
+              addLog(`技札「${f.name}」の破棄をキャンセルしました。`);
+              renderAll();
+              return;
+            }
+          }
+
           const wasSkill = f.kind === "skill";
           discardCard(viewer, card.id, { allowChain: true });
           state.chainCount = 0;
