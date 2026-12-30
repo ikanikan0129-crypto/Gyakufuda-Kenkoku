@@ -275,7 +275,6 @@
   </header>
 
   <main>
-    <!-- ホーム画面 -->
     <section id="homeScreen" class="card-panel">
       <h2>ゲーム設定</h2>
       <p style="color:var(--muted); margin-top:4px;">
@@ -306,7 +305,6 @@
       </div>
     </section>
 
-    <!-- プレイ画面 -->
     <section id="gameScreen" style="display:none;">
       <div class="status-bar">
         <div id="turnStatus">ターン情報</div>
@@ -435,7 +433,7 @@
       deck: [],
       graveyard: [],
       logs: [],
-      chainQueue: [], // FIFO: pushで追加、shiftで先頭（捨てた順）から解決
+      chainQueue: [],
       chainCount: 0,
       pendingDiscardCount: 0,
       pendingSkillCtx: null,
@@ -592,8 +590,7 @@
       maybeRunCpu();
     }
 
-    // 厳密なFIFO（捨てた順）処理
-    function processChainQueue() {
+    function processChainQueue(onCompleteTurnEnd = false) {
       if (state.pendingDiscardCount > 0) {
         state.phase = "discard";
         renderAll();
@@ -601,12 +598,16 @@
       }
       if (state.chainQueue.length === 0) {
         rebuildDeckFromGraveyardIfEmpty();
-        state.phase = "discard";
-        renderAll();
-        maybeRunCpu();
+        if (onCompleteTurnEnd) {
+          nextTurn();
+        } else {
+          state.phase = "discard";
+          renderAll();
+          maybeRunCpu();
+        }
         return;
       }
-      const item = state.chainQueue.shift(); // 捨てた順（FIFO）
+      const item = state.chainQueue.shift();
       state.chainCount += 1;
       const actor = state.players[item.actorId];
       state.phase = "chain";
@@ -614,17 +615,16 @@
       if (actor.isCpu) {
         executeCpuSkill(actor, item.skillName);
         rebuildDeckFromGraveyardIfEmpty();
-        state.cpuTimer = setTimeout(() => processChainQueue(), 450);
+        state.cpuTimer = setTimeout(() => processChainQueue(onCompleteTurnEnd), 450);
       } else {
         state.viewerIndex = actor.id;
         state.handHiddenForPass = false;
-        openSkillModal(actor, item.skillName);
+        openSkillModal(actor, item.skillName, onCompleteTurnEnd);
       }
     }
 
-
-    function openSkillModal(actor, skillName) {
-      state.pendingSkillCtx = { actorId: actor.id, skillName };
+    function openSkillModal(actor, skillName, onCompleteTurnEnd = false) {
+      state.pendingSkillCtx = { actorId: actor.id, skillName, onCompleteTurnEnd };
       const body = document.createElement("div");
       body.innerHTML = `<p><strong>${actor.name} の技札「${skillName}」</strong>：${SKILL_DESC[skillName] || ""}</p>`;
 
@@ -639,7 +639,7 @@
             state.graveyard.push(state.deck.pop());
           }
           addLog("肥：山札から3枚墓地へ送りました。");
-          finishHumanSkill();
+          finishHumanSkill(onCompleteTurnEnd);
         };
         body.appendChild(btn);
       } else if (skillName === "引") {
@@ -659,7 +659,7 @@
             updateResumeButton();
             closeModal();
             if (drawn === 0) {
-              finishHumanSkill();
+              finishHumanSkill(onCompleteTurnEnd);
             } else {
               state.phase = "discard";
               renderAll();
@@ -680,7 +680,7 @@
             updateResumeButton();
             closeModal();
             if (!c) {
-              finishHumanSkill();
+              finishHumanSkill(onCompleteTurnEnd);
             } else {
               state.phase = "discard";
               renderAll();
@@ -689,12 +689,11 @@
           body.appendChild(btn);
         });
       } else if (skillName === "操") {
-        // 操：5枚ではなく3枚
         const top3 = [];
         for (let i = 0; i < 3 && state.deck.length > 0; i++) top3.push(state.deck.pop());
         if (top3.length === 0) {
           addLog("操：山札が空のため不発。");
-          finishHumanSkill();
+          finishHumanSkill(onCompleteTurnEnd);
           return;
         }
         const order = top3.map((_, i) => i);
@@ -730,11 +729,10 @@
         okBtn.onclick = () => {
           for (let i = order.length - 1; i >= 0; i--) state.deck.push(top3[order[i]]);
           addLog(`操：山札の上から${top3.length}枚を並び替えました。`);
-          finishHumanSkill();
+          finishHumanSkill(onCompleteTurnEnd);
         };
         body.appendChild(okBtn);
       } else if (skillName === "見") {
-        // 見：相手の手札を1枚確認し、表裏を変更してもよい
         const targets = state.players.filter(p => p.id !== actor.id);
         const info = document.createElement("p");
         info.textContent = "確認する相手を選んでください。";
@@ -765,7 +763,7 @@
                 keepBtn.style.marginRight = "8px";
                 keepBtn.onclick = () => {
                   addLog(`見：${t.name} のカードの表裏は変更しませんでした。`);
-                  finishHumanSkill();
+                  finishHumanSkill(onCompleteTurnEnd);
                 };
                 const flipBtn = document.createElement("button");
                 flipBtn.className = "primary";
@@ -773,7 +771,7 @@
                 flipBtn.onclick = () => {
                   c.faceUp = c.faceUp === "picture" ? "skill" : "picture";
                   addLog(`見：${t.name} のカードの表裏を反転させました。`);
-                  finishHumanSkill();
+                  finishHumanSkill(onCompleteTurnEnd);
                 };
                 listWrap.appendChild(keepBtn);
                 listWrap.appendChild(flipBtn);
@@ -786,13 +784,26 @@
           body.appendChild(tBtn);
         });
         body.appendChild(listWrap);
-              } else if (skillName === "占") {
-        // 占：山札の上から2枚を見て、それぞれ「上／下」と「表／裏」を選ぶ
+      } else if (skillName === "転") {
+        state.players.forEach(p => {
+          const btn = document.createElement("button");
+          btn.textContent = `${p.name} の手札を2枚反転`;
+          btn.style.margin = "4px";
+          btn.onclick = () => {
+            for (let i = 0; i < Math.min(2, p.hand.length); i++) {
+              p.hand[i].faceUp = p.hand[i].faceUp === "picture" ? "skill" : "picture";
+            }
+            addLog(`転：${p.name} の手札を反転させました。`);
+            finishHumanSkill(onCompleteTurnEnd);
+          };
+          body.appendChild(btn);
+        });
+      } else if (skillName === "占") {
         const top2 = [];
         for (let i = 0; i < 2 && state.deck.length > 0; i++) top2.push(state.deck.pop());
         if (top2.length === 0) {
           addLog("占：山札が空のため不発。");
-          finishHumanSkill();
+          finishHumanSkill(onCompleteTurnEnd);
           return;
         }
         const configs = top2.map(c => ({ card: c, pos: "top", face: c.faceUp }));
@@ -812,12 +823,14 @@
               <div class="card-sub">配置：${cfg.pos === "top" ? "山札の上" : "山札の下"}</div>
             `;
             const flipBtn = document.createElement("button");
+            flipBtn.type = "button";
             flipBtn.textContent = "表裏を反転";
             flipBtn.onclick = () => {
               cfg.face = cfg.face === "picture" ? "skill" : "picture";
               renderUranai();
             };
             const posBtn = document.createElement("button");
+            posBtn.type = "button";
             posBtn.textContent = cfg.pos === "top" ? "下へ置くに変更" : "上へ置くに変更";
             posBtn.onclick = () => {
               cfg.pos = cfg.pos === "top" ? "bottom" : "top";
@@ -832,48 +845,32 @@
         body.appendChild(list);
 
         const okBtn = document.createElement("button");
+        okBtn.type = "button";
         okBtn.className = "primary";
         okBtn.style.marginTop = "12px";
         okBtn.textContent = "この配置で山札に戻す";
         okBtn.onclick = () => {
           const tops = configs.filter(x => x.pos === "top");
           const bottoms = configs.filter(x => x.pos === "bottom");
-          // 山札の下（配列の先頭側）へ
           bottoms.forEach(x => {
             x.card.faceUp = x.face;
             state.deck.unshift(x.card);
           });
-          // 山札の上（配列の末尾側）へ
           for (let i = tops.length - 1; i >= 0; i--) {
             tops[i].card.faceUp = tops[i].face;
             state.deck.push(tops[i].card);
           }
           addLog(`占：山札の上から${configs.length}枚を確認し、上下・表裏を配置しました。`);
-          finishHumanSkill();
+          finishHumanSkill(onCompleteTurnEnd);
         };
         body.appendChild(okBtn);
-
-      } else if (skillName === "転") {
-        state.players.forEach(p => {
-          const btn = document.createElement("button");
-          btn.textContent = `${p.name} の手札を2枚反転`;
-          btn.style.margin = "4px";
-          btn.onclick = () => {
-            for (let i = 0; i < Math.min(2, p.hand.length); i++) {
-              p.hand[i].faceUp = p.hand[i].faceUp === "picture" ? "skill" : "picture";
-            }
-            addLog(`転：${p.name} の手札を反転させました。`);
-            finishHumanSkill();
-          };
-          body.appendChild(btn);
-        });
       } else {
         const btn = document.createElement("button");
         btn.className = "primary";
         btn.textContent = `${skillName} の効果を確定する`;
         btn.onclick = () => {
           addLog(`${actor.name} が「${skillName}」を解決しました。`);
-          finishHumanSkill();
+          finishHumanSkill(onCompleteTurnEnd);
         };
         body.appendChild(btn);
       }
@@ -885,7 +882,7 @@
       const cancelBtn = document.createElement("button");
       cancelBtn.textContent = "キャンセル（盤面を確認して後で再開）";
       cancelBtn.onclick = () => {
-        state.suspendedSkill = { actorId: actor.id, skillName };
+        state.suspendedSkill = { actorId: actor.id, skillName, onCompleteTurnEnd };
         updateResumeButton();
         closeModal();
       };
@@ -895,13 +892,13 @@
       openModal(`技札実行：${skillName}`, body);
     }
 
-    function finishHumanSkill() {
+    function finishHumanSkill(onCompleteTurnEnd = false) {
       state.pendingSkillCtx = null;
       state.suspendedSkill = null;
       updateResumeButton();
       closeModal();
       rebuildDeckFromGraveyardIfEmpty();
-      processChainQueue();
+      processChainQueue(onCompleteTurnEnd);
     }
 
     function updateResumeButton() {
@@ -961,10 +958,14 @@
             const skillCard = p.hand.find(c => visibleFace(c).kind === "skill");
             if (skillCard) pick = skillCard;
           }
+          const wasSkill = pick && visibleFace(pick).kind === "skill";
           if (pick) discardCard(p, pick.id, { allowChain: true });
           state.chainCount = 0;
-          processChainQueue();
-          if (state.chainQueue.length === 0 && state.pendingDiscardCount === 0) nextTurn();
+          if (wasSkill && state.chainQueue.length > 0) {
+            processChainQueue(true);
+          } else {
+            nextTurn();
+          }
         }
       }, 500);
     }
@@ -1141,24 +1142,23 @@
         discardBtn.className = "primary";
         discardBtn.textContent = "捨てる";
         const isViewerTurn = (viewer.id === state.turnIndex && !viewer.isCpu);
-        discardBtn.disabled = !(isViewerTurn && (state.phase === "discard" || state.pendingDiscardCount > 0
+        discardBtn.disabled = !(isViewerTurn && (state.phase === "discard" || state.pendingDiscardCount > 0));
         discardBtn.onclick = () => {
           if (state.pendingDiscardCount > 0) {
             state.pendingDiscardCount -= 1;
             discardCard(viewer, card.id, { allowChain: true });
             renderAll();
-            if (state.pendingDiscardCount === 0) processChainQueue();
+            if (state.pendingDiscardCount === 0) processChainQueue(true);
             return;
           }
+          const wasSkill = f.kind === "skill";
           discardCard(viewer, card.id, { allowChain: true });
           state.chainCount = 0;
-          processChainQueue();
-          // ※ここでは nextTurn() を呼ばない（モーダルや連鎖が終わるまで待機する）
-        };
-          discardCard(viewer, card.id, { allowChain: true });
-          state.chainCount = 0;
-          processChainQueue();
-          if (state.chainQueue.length === 0 && state.pendingDiscardCount === 0) nextTurn();
+          if (wasSkill && state.chainQueue.length > 0) {
+            processChainQueue(true);
+          } else {
+            nextTurn();
+          }
         };
         actions.appendChild(discardBtn);
         el.appendChild(actions);
@@ -1198,9 +1198,15 @@
       if (hasWinningHand(p)) { state.winnerId = p.id; state.phase = "gameover"; addLog(`${p.name} が勝利宣言しました！`); renderAll(); return; }
       nextTurn();
     };
-    document.getElementById("btnResumeChain").onclick = () => processChainQueue();
+    document.getElementById("btnResumeChain").onclick = () => processChainQueue(true);
     document.getElementById("btnResumeSkill").onclick = () => {
-      if (state.suspendedSkill) openSkillModal(state.players[state.suspendedSkill.actorId], state.suspendedSkill.skillName);
+      if (state.suspendedSkill) {
+        openSkillModal(
+          state.players[state.suspendedSkill.actorId],
+          state.suspendedSkill.skillName,
+          state.suspendedSkill.onCompleteTurnEnd
+        );
+      }
     };
     document.getElementById("btnOpenGraveyard").onclick = openGraveyardModal;
     document.getElementById("btnGraveyardInline").onclick = openGraveyardModal;
