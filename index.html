@@ -786,6 +786,73 @@
           body.appendChild(tBtn);
         });
         body.appendChild(listWrap);
+              } else if (skillName === "占") {
+        // 占：山札の上から2枚を見て、それぞれ「上／下」と「表／裏」を選ぶ
+        const top2 = [];
+        for (let i = 0; i < 2 && state.deck.length > 0; i++) top2.push(state.deck.pop());
+        if (top2.length === 0) {
+          addLog("占：山札が空のため不発。");
+          finishHumanSkill();
+          return;
+        }
+        const configs = top2.map(c => ({ card: c, pos: "top", face: c.faceUp }));
+        const list = document.createElement("div");
+        list.className = "cards-row";
+
+        const renderUranai = () => {
+          list.innerHTML = "";
+          configs.forEach((cfg, idx) => {
+            const f = cfg.card.faces[cfg.face];
+            const box = document.createElement("div");
+            box.className = `play-card kind-${f.kind}`;
+            box.innerHTML = `
+              <span class="badge ${f.kind}">カード${idx + 1}</span>
+              <div class="card-icon-wrap">${cardIconSvg(f.name, f.kind)}</div>
+              <div class="card-name">${f.name}</div>
+              <div class="card-sub">配置：${cfg.pos === "top" ? "山札の上" : "山札の下"}</div>
+            `;
+            const flipBtn = document.createElement("button");
+            flipBtn.textContent = "表裏を反転";
+            flipBtn.onclick = () => {
+              cfg.face = cfg.face === "picture" ? "skill" : "picture";
+              renderUranai();
+            };
+            const posBtn = document.createElement("button");
+            posBtn.textContent = cfg.pos === "top" ? "下へ置くに変更" : "上へ置くに変更";
+            posBtn.onclick = () => {
+              cfg.pos = cfg.pos === "top" ? "bottom" : "top";
+              renderUranai();
+            };
+            box.appendChild(flipBtn);
+            box.appendChild(posBtn);
+            list.appendChild(box);
+          });
+        };
+        renderUranai();
+        body.appendChild(list);
+
+        const okBtn = document.createElement("button");
+        okBtn.className = "primary";
+        okBtn.style.marginTop = "12px";
+        okBtn.textContent = "この配置で山札に戻す";
+        okBtn.onclick = () => {
+          const tops = configs.filter(x => x.pos === "top");
+          const bottoms = configs.filter(x => x.pos === "bottom");
+          // 山札の下（配列の先頭側）へ
+          bottoms.forEach(x => {
+            x.card.faceUp = x.face;
+            state.deck.unshift(x.card);
+          });
+          // 山札の上（配列の末尾側）へ
+          for (let i = tops.length - 1; i >= 0; i--) {
+            tops[i].card.faceUp = tops[i].face;
+            state.deck.push(tops[i].card);
+          }
+          addLog(`占：山札の上から${configs.length}枚を確認し、上下・表裏を配置しました。`);
+          finishHumanSkill();
+        };
+        body.appendChild(okBtn);
+
       } else if (skillName === "転") {
         state.players.forEach(p => {
           const btn = document.createElement("button");
