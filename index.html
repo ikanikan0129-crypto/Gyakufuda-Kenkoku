@@ -1,1300 +1,1168 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>逆札建国 - Gyakufuda Kenkoku</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
-<style>
-  :root {
-    --ink: #12151c;
-    --indigo: #1a2234;
-    --indigo-light: #24304a;
-    --washi: #f4efe6;
-    --washi-dark: #e6dcc8;
-    --gold: #d4af37;
-    --gold-light: #f3d77c;
-    --vermilion: #c84b31;
-    --jade: #2e7d6b;
-  }
-
-  * {
-    box-sizing: border-box;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  body {
-    margin: 0;
-    padding: 0;
-    font-family: 'Noto Sans JP', sans-serif;
-    background-color: var(--ink);
-    background-image: 
-      radial-gradient(circle at 50% 0%, #24304a 0%, #12151c 70%),
-      repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.03) 0px, rgba(212, 175, 55, 0.03) 1px, transparent 1px, transparent 12px);
-    color: var(--washi);
-    min-height: 100vh;
-    overflow-x: hidden;
-  }
-
-  .font-serif-jp {
-    font-family: 'Noto Serif JP', serif;
-  }
-
-  /* 3D Card Flip Mechanics */
-  .card-scene {
-    perspective: 900px;
-    width: 108px;
-    height: 152px;
-    position: relative;
-    transition: transform 0.2s ease, filter 0.2s ease;
-  }
-
-  @media (max-width: 640px) {
-    .card-scene {
-      width: 72px;
-      height: 104px;
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>逆札建国（Gyakufuda Kenkoku）</title>
+  <link rel="manifest" href="./manifest.json" />
+  <style>
+    :root {
+      --bg: #f4efe6;
+      --panel: #fffdf9;
+      --ink: #1f2421;
+      --muted: #5f6963;
+      --accent: #8f2d22;
+      --accent-2: #245348;
+      --gold: #b0822a;
+      --border: #d8cfc0;
+      --shadow: 0 8px 24px rgba(31, 36, 33, 0.08);
     }
-  }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", Meiryo, sans-serif;
+      background: radial-gradient(circle at top, #fbf8f2, var(--bg));
+      color: var(--ink);
+      min-height: 100vh;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: rgba(255, 253, 249, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      letter-spacing: 0.06em;
+    }
+    .brand span {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:hover:not(:disabled) { transform: translateY(-1px); background: #f2ece1; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.secondary { background: var(--accent-2); color: #fff; border-color: var(--accent-2); }
+    button.ghost { background: transparent; }
 
-  .card-scene.mini {
-    width: 64px;
-    height: 90px;
-  }
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+    .card-panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .home-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+      margin-top: 12px;
+    }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 6px; font-weight: 700; }
+    .seg-group { display: flex; gap: 8px; flex-wrap: wrap; }
+    .seg-group button.active {
+      background: var(--ink);
+      color: #fff;
+      border-color: var(--ink);
+    }
 
-  .card-scene.playable:hover {
-    transform: translateY(-10px) scale(1.04);
-    z-index: 20;
-  }
+    .board-top {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 900px) {
+      .board-top { grid-template-columns: 1fr; }
+    }
+    .opponents-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+    }
+    .opp-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      background: #faf6ee;
+    }
+    .opp-box.active-turn {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(143, 45, 34, 0.18);
+    }
+    .opp-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.85rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    .zones-box {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .zone-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #faf6ee;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .cards-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .play-card {
+      width: 112px;
+      min-height: 144px;
+      border-radius: 10px;
+      border: 1.5px solid #cbbda7;
+      background: #fff;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.06);
+    }
+    .play-card.mini {
+      width: 78px;
+      min-height: 98px;
+      padding: 6px;
+      font-size: 0.72rem;
+    }
+    .play-card.kind-picture { border-top: 5px solid var(--accent-2); }
+    .play-card.kind-skill { border-top: 5px solid var(--accent); }
+    .play-card.selected { outline: 3px solid var(--gold); }
+    .badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #ece5d8;
+      color: var(--ink);
+    }
+    .badge.picture { background: #dcebe7; color: var(--accent-2); }
+    .badge.skill { background: #f6deda; color: var(--accent); }
+    .card-name { font-size: 1rem; font-weight: 800; margin: 4px 0; }
+    .play-card.mini .card-name { font-size: 0.82rem; }
+    .card-sub { font-size: 0.7rem; color: var(--muted); line-height: 1.3; }
+    .card-actions { display: flex; gap: 4px; margin-top: 6px; }
+    .card-actions button { padding: 4px 6px; font-size: 0.7rem; flex: 1; }
 
-  .card-scene.selected {
-    transform: translateY(-14px) scale(1.06);
-    filter: drop-shadow(0 0 12px rgba(243, 215, 124, 0.85));
-    z-index: 30;
-  }
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #efe9dc;
+      margin-bottom: 14px;
+      font-size: 0.9rem;
+    }
+    .chain-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #fff2d6;
+      border: 1px solid var(--gold);
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+    .chain-banner.show { display: flex; }
 
-  .card-inner {
-    width: 100%;
-    height: 100%;
-    position: relative;
-    transform-style: preserve-3d;
-    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
-  }
+    .log-box {
+      max-height: 220px;
+      overflow-y: auto;
+      font-size: 0.82rem;
+      line-height: 1.5;
+      background: #faf6ee;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    .log-item { border-bottom: 1px dashed #e3dacb; padding: 3px 0; }
 
-  .card-inner.is-flipped {
-    transform: rotateY(180deg);
-  }
-
-  .card-face {
-    position: absolute;
-    width: 100%;
-    height: 100%;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
-    border-radius: 10px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: space-between;
-    padding: 8px 6px;
-    box-shadow: 0 6px 16px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(255,255,255,0.2);
-    overflow: hidden;
-  }
-
-  .card-face.face-b {
-    transform: rotateY(180deg);
-  }
-
-  /* Card Themes */
-  .face-picture {
-    background: linear-gradient(145deg, #fbf7ef 0%, #e9dec9 100%);
-    color: #1f1b18;
-    border: 2px solid var(--gold);
-  }
-
-  .face-skill {
-    background: linear-gradient(145deg, #212c42 0%, #141b29 100%);
-    color: var(--washi);
-    border: 2px solid #7e94be;
-  }
-
-  .face-joker-pic {
-    background: linear-gradient(145deg, #fff3cc 0%, #d4af37 100%);
-    color: #1f1805;
-    border: 2px solid #fff7d6;
-  }
-
-  .face-joker-skill {
-    background: linear-gradient(145deg, #3b1c2c 0%, #1d0d16 100%);
-    color: #f3d77c;
-    border: 2px solid var(--gold);
-  }
-
-  .face-back-hidden {
-    background: linear-gradient(135deg, #1b2438 0%, #0f1420 100%);
-    border: 2px solid rgba(212, 175, 55, 0.45);
-    background-image: radial-gradient(circle at center, rgba(212,175,55,0.18) 2px, transparent 2px);
-    background-size: 14px 14px;
-  }
-
-  .gold-border {
-    border: 1px solid rgba(212, 175, 55, 0.4);
-  }
-
-  .gold-btn {
-    background: linear-gradient(135deg, #e5c358 0%, #b88a1e 100%);
-    color: #141108;
-    font-weight: 700;
-    box-shadow: 0 4px 14px rgba(212, 175, 55, 0.35);
-    transition: transform 0.15s ease, filter 0.15s ease;
-  }
-
-  .gold-btn:hover:not(:disabled) {
-    filter: brightness(1.08);
-    transform: translateY(-1px);
-  }
-
-  .gold-btn:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .vermilion-btn {
-    background: linear-gradient(135deg, #e05a3e 0%, #a8321c 100%);
-    color: #fff;
-    font-weight: 700;
-    box-shadow: 0 4px 16px rgba(200, 75, 49, 0.45);
-    animation: pulse-win 1.5s infinite;
-  }
-
-  @keyframes pulse-win {
-    0%, 100% { box-shadow: 0 0 0 0 rgba(243, 215, 124, 0.7); transform: scale(1); }
-    50% { box-shadow: 0 0 0 10px rgba(243, 215, 124, 0); transform: scale(1.04); }
-  }
-
-  /* Custom Scrollbar */
-  ::-webkit-scrollbar {
-    width: 6px;
-    height: 6px;
-  }
-  ::-webkit-scrollbar-track {
-    background: rgba(0,0,0,0.2);
-  }
-  ::-webkit-scrollbar-thumb {
-    background: rgba(212, 175, 55, 0.4);
-    border-radius: 3px;
-  }
-</style>
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(20, 24, 22, 0.56);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: min(760px, 100%);
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--panel);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 18px;
+      box-shadow: 0 20px 48px rgba(0,0,0,0.28);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tabs button.active { background: var(--accent-2); color: #fff; border-color: var(--accent-2); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .info-card { border: 1px solid var(--border); border-radius: 10px; padding: 10px; background: #faf6ee; }
+  </style>
 </head>
-<body class="flex flex-col min-h-screen">
+<body>
+  <header>
+    <div class="brand">
+      <h1>逆札建国</h1>
+      <span>gyakufuda kenkoku</span>
+    </div>
+    <div class="header-actions">
+      <button id="btnResumeSkill" class="primary" style="display:none;">技札を再開</button>
+      <button id="btnOpenGraveyard">墓地を確認</button>
+      <button id="btnOpenGuide">絵札・技札・ルール</button>
+      <button id="btnBackHome" class="ghost">ホームへ</button>
+    </div>
+  </header>
 
-  <!-- Global Fixed Header Button (Rules / Encyclopedia) -->
-  <div class="fixed top-3 right-3 z-50 flex items-center gap-2">
-    <button id="btn-toggle-log" onclick="toggleLogPanel()" class="hidden px-3 py-1.5 rounded-lg bg-[#1a2234]/90 border border-[#d4af37]/40 text-xs sm:text-sm text-[#f4efe6] hover:bg-[#24304a] shadow-lg backdrop-blur">
-      📜 履歴
-    </button>
-    <button onclick="openEncyclopedia('rules')" class="px-3.5 py-1.5 rounded-lg bg-[#1a2234]/90 border border-[#d4af37]/70 text-xs sm:text-sm font-bold text-[#f3d77c] hover:bg-[#24304a] shadow-lg backdrop-blur flex items-center gap-1.5">
-      <span>📖</span><span>ルール・一覧</span>
-    </button>
-  </div>
-
-  <!-- ================= HOME SCREEN ================= -->
-  <div id="screen-home" class="flex-1 flex flex-col items-center justify-center p-6 text-center relative">
-    <div class="max-w-lg w-full bg-[#1a2234]/80 border border-[#d4af37]/40 rounded-2xl p-8 sm:p-10 shadow-2xl backdrop-blur-md">
-      <div class="inline-block px-3 py-1 mb-4 rounded-full bg-[#d4af37]/15 border border-[#d4af37]/40 text-[#f3d77c] text-xs tracking-widest">
-        両面印刷カードゲーム
-      </div>
-      <h1 class="font-serif-jp text-5xl sm:text-6xl font-black tracking-widest text-transparent bg-clip-text bg-gradient-to-b from-[#fff2c2] via-[#d4af37] to-[#9c7216] mb-3">
-        逆札建国
-      </h1>
-      <p class="text-xs sm:text-sm tracking-[0.25em] text-[#b8c4db] mb-8">
-        GYAKUFUDA KENKOKU
+  <main>
+    <!-- ホーム画面 -->
+    <section id="homeScreen" class="card-panel">
+      <h2>ゲーム設定</h2>
+      <p style="color:var(--muted); margin-top:4px;">
+        両面カード（絵札面／技札面）を操り、「王・女王・市民・土地・資源」の5種を手札に揃えてターン終了時に宣言すると勝利です。
       </p>
-
-      <!-- Decorative Flip Card Preview -->
-      <div class="flex justify-center gap-4 mb-8">
-        <div class="card-scene mini cursor-pointer" onclick="this.querySelector('.card-inner').classList.toggle('is-flipped')">
-          <div class="card-inner">
-            <div class="card-face face-picture justify-center">
-              <div class="text-2xl">👑</div>
-              <div class="font-serif-jp font-bold text-sm mt-1">王</div>
-            </div>
-            <div class="card-face face-b face-skill justify-center">
-              <div class="text-2xl">🔄</div>
-              <div class="font-serif-jp font-bold text-sm mt-1">転</div>
+      <div class="home-grid">
+        <div class="card-panel" style="box-shadow:none;">
+          <div class="field">
+            <label>プレイ人数</label>
+            <div class="seg-group" id="playerCountGroup">
+              <button data-val="2" class="active">2人</button>
+              <button data-val="3">3人</button>
+              <button data-val="4">4人</button>
             </div>
           </div>
-        </div>
-        <div class="card-scene mini cursor-pointer" onclick="this.querySelector('.card-inner').classList.toggle('is-flipped')">
-          <div class="card-inner is-flipped">
-            <div class="card-face face-picture justify-center">
-              <div class="text-2xl">🌾</div>
-              <div class="font-serif-jp font-bold text-sm mt-1">資源</div>
-            </div>
-            <div class="card-face face-b face-skill justify-center">
-              <div class="text-2xl">👁️</div>
-              <div class="font-serif-jp font-bold text-sm mt-1">見</div>
+          <div class="field">
+            <label>CPU 難易度</label>
+            <div class="seg-group" id="cpuLevelGroup">
+              <button data-val="easy">初級</button>
+              <button data-val="normal" class="active">中級</button>
+              <button data-val="hard">上級</button>
             </div>
           </div>
+          <button id="btnStartGame" class="primary" style="width:100%; padding:12px;">建国を開始する</button>
         </div>
-        <div class="card-scene mini cursor-pointer" onclick="this.querySelector('.card-inner').classList.toggle('is-flipped')">
-          <div class="card-inner">
-            <div class="card-face face-joker-pic justify-center">
-              <div class="text-2xl">✨</div>
-              <div class="font-serif-jp font-bold text-xs mt-1">絵J</div>
+        <div class="card-panel" style="box-shadow:none;">
+          <h3 style="margin-top:0;">今回のプレイ強化点</h3>
+          <ul style="margin:0; padding-left:18px; line-height:1.7; font-size:0.9rem;">
+            <li>相手の手札（あなたから見える面＝裏側）を常時表示</li>
+            <li>墓地のカードを両面（表／裏）で確認可能</li>
+            <li>技札で手札を捨てた時、捨てた技札が連鎖発動</li>
+            <li>技札実行中もキャンセルして盤面を確認可能</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- プレイ画面 -->
+    <section id="gameScreen" style="display:none;">
+      <div class="status-bar">
+        <div id="turnStatus">ターン情報</div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btnDrawTurn" class="primary">山札から1枚引く</button>
+          <button id="btnDeclareWin" class="secondary">勝利宣言（5種達成）</button>
+          <button id="btnEndTurn">ターン終了</button>
+        </div>
+      </div>
+
+      <div id="chainBanner" class="chain-banner">
+        <span id="chainBannerText">連鎖待機中</span>
+        <button id="btnResumeChain" class="primary">連鎖を実行</button>
+      </div>
+
+      <div class="board-top">
+        <div class="card-panel">
+          <h3 style="margin:0 0 10px;">他プレイヤーの手札（あなたから見える面＝裏側）</h3>
+          <div id="opponentsArea" class="opponents-grid"></div>
+        </div>
+
+        <div class="zones-box">
+          <div class="zone-card">
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted);">山札（一番上の表面）</div>
+              <div id="deckCount" style="font-size:1.3rem; font-weight:800; margin:4px 0;">0枚</div>
+              <div id="deckTopPreview"></div>
             </div>
-            <div class="card-face face-b face-joker-skill justify-center">
-              <div class="text-2xl">🃏</div>
-              <div class="font-serif-jp font-bold text-xs mt-1">技J</div>
-            </div>
+            <div style="font-size:0.75rem; color:var(--muted);">※ドロー時は表裏変更不可</div>
           </div>
-        </div>
-      </div>
-      <p class="text-[11px] text-[#9fb0ce] mb-6">※上の札をタップすると表裏が反転します</p>
 
-      <div class="flex flex-col gap-3">
-        <button onclick="startGame()" class="gold-btn w-full py-3.5 rounded-xl text-lg tracking-wider">
-          対局開始（vs CPU）
-        </button>
-        <button onclick="openEncyclopedia('skills')" class="w-full py-3 rounded-xl border border-[#d4af37]/50 bg-[#12151c]/60 text-[#f4efe6] hover:bg-[#24304a] text-sm font-medium transition">
-          技札・絵札・ルール図鑑を見る
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ================= GAME SCREEN ================= -->
-  <div id="screen-game" class="hidden flex-1 flex flex-col justify-between p-2 sm:p-4 max-w-6xl w-full mx-auto relative">
-
-    <!-- Top Area: Opponent (CPU) -->
-    <div class="bg-[#1a2234]/75 border border-[#d4af37]/30 rounded-2xl p-3 sm:p-4 shadow-lg">
-      <div class="flex items-center justify-between mb-2">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded bg-[#2e7d6b]/40 border border-[#2e7d6b] text-[11px] font-bold text-[#a8f0dc]">CPU</span>
-          <span id="cpu-name" class="font-serif-jp font-bold text-sm sm:text-base">相手（CPU）</span>
-          <span id="cpu-turn-badge" class="hidden px-2 py-0.5 rounded bg-[#d4af37] text-[#141108] text-[10px] font-bold animate-pulse">思考中...</span>
-        </div>
-        <div class="text-xs text-[#b8c4db]">手札: <span id="cpu-hand-count" class="font-bold text-[#f3d77c]">5</span> 枚</div>
-      </div>
-      <div id="cpu-hand" class="flex justify-center gap-1.5 sm:gap-3 flex-wrap min-h-[104px] sm:min-h-[120px] items-center"></div>
-    </div>
-
-    <!-- Middle Area: Deck, Graveyard, Phase Banner -->
-    <div class="my-2 sm:my-4 flex flex-col items-center gap-3">
-      <!-- Phase Banner -->
-      <div id="phase-banner" class="w-full max-w-2xl px-4 py-2 rounded-xl bg-[#12151c]/85 border border-[#d4af37]/50 text-center shadow-lg">
-        <div id="phase-title" class="text-xs sm:text-sm font-bold text-[#f3d77c] tracking-wider">準備中</div>
-        <div id="phase-desc" class="text-[11px] sm:text-xs text-[#e6dcc8] mt-0.5">ゲームを開始しています...</div>
-      </div>
-
-      <!-- Board Center: Deck & Graveyard -->
-      <div class="flex items-center justify-center gap-6 sm:gap-12 w-full">
-        <!-- Deck -->
-        <div class="flex flex-col items-center">
-          <div class="text-[11px] text-[#b8c4db] mb-1 font-medium">山札（一番上の表面）</div>
-          <div id="deck-slot" class="relative cursor-pointer" onclick="handleDeckClick()">
-            <div id="deck-card-render"></div>
-            <div class="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-[#12151c] border border-[#d4af37] text-xs font-bold text-[#f3d77c] shadow">
-              残 <span id="deck-count">11</span>
+          <div class="zone-card">
+            <div>
+              <div style="font-size:0.8rem; color:var(--muted);">墓地（表裏確認可）</div>
+              <div id="graveCount" style="font-size:1.3rem; font-weight:800; margin:4px 0;">0枚</div>
+              <div id="graveTopPreview"></div>
             </div>
-          </div>
-        </div>
-
-        <!-- Center Status / Win Declare Button -->
-        <div class="flex flex-col items-center justify-center min-w-[110px]">
-          <button id="btn-declare-win" onclick="declarePlayerWin()" class="hidden vermilion-btn px-5 py-3 rounded-xl text-sm sm:text-base font-serif-jp tracking-wider mb-2">
-            🏆 勝利宣言！
-          </button>
-          <button id="btn-end-turn" onclick="confirmEndTurn()" class="hidden gold-btn px-4 py-2 rounded-lg text-xs sm:text-sm">
-            ターン終了
-          </button>
-        </div>
-
-        <!-- Graveyard -->
-        <div class="flex flex-col items-center">
-          <div class="text-[11px] text-[#b8c4db] mb-1 font-medium">墓地（タップで一覧）</div>
-          <div id="graveyard-slot" class="relative cursor-pointer hover:scale-105 transition" onclick="openGraveyardModal()">
-            <div id="graveyard-card-render"></div>
-            <div class="absolute -bottom-2 -right-2 px-2 py-0.5 rounded-full bg-[#12151c] border border-[#7e94be] text-xs font-bold text-[#c7d7f4] shadow">
-              <span id="graveyard-count">0</span> 枚
-            </div>
+            <button id="btnGraveyardInline">墓地を開く</button>
           </div>
         </div>
       </div>
-    </div>
 
-    <!-- Bottom Area: Player Hand & Progress -->
-    <div class="bg-[#1a2234]/85 border border-[#d4af37]/45 rounded-2xl p-3 sm:p-4 shadow-2xl">
-      <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-        <div class="flex items-center gap-2">
-          <span class="px-2 py-0.5 rounded bg-[#d4af37]/20 border border-[#d4af37] text-[11px] font-bold text-[#f3d77c]">あなた</span>
-          <span id="player-turn-badge" class="hidden px-2 py-0.5 rounded bg-[#f3d77c] text-[#141108] text-[10px] font-bold">あなたのターン</span>
+      <div class="card-panel" style="margin-bottom:14px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+          <h3 style="margin:0;">あなたの手札（5枚）</h3>
+          <span id="handHint" style="font-size:0.82rem; color:var(--muted);"></span>
         </div>
-        <!-- Collected Picture Cards Tracker -->
-        <div id="win-tracker" class="flex items-center gap-1 text-[11px]"></div>
+        <div id="playerHandArea" class="cards-row"></div>
       </div>
 
-      <!-- Player Hand Cards -->
-      <div id="player-hand" class="flex justify-center gap-1.5 sm:gap-3 flex-wrap min-h-[115px] sm:min-h-[160px] items-end pb-1"></div>
+      <div class="card-panel">
+        <h3 style="margin:0 0 8px;">進行ログ</h3>
+        <div id="logBox" class="log-box"></div>
+      </div>
+    </section>
+  </main>
 
-      <!-- Context Action Bar (Dynamic for skill steps) -->
-      <div id="action-bar" class="hidden mt-3 flex flex-wrap justify-center gap-2 pt-2 border-t border-[#d4af37]/25"></div>
+  <!-- モーダル -->
+  <div id="modalBackdrop" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle" style="margin:0;"></h3>
+        <button id="modalClose">閉じる</button>
+      </div>
+      <div id="modalBody"></div>
     </div>
   </div>
 
-  <!-- ================= LOG DRAWER ================= -->
-  <div id="log-panel" class="hidden fixed top-14 right-3 w-72 sm:w-80 max-h-[60vh] bg-[#12151c]/95 border border-[#d4af37]/50 rounded-xl shadow-2xl z-40 flex flex-col backdrop-blur">
-    <div class="flex items-center justify-between px-3 py-2 border-b border-[#d4af37]/30">
-      <span class="text-xs font-bold text-[#f3d77c]">📜 対局ログ</span>
-      <button onclick="toggleLogPanel()" class="text-xs text-[#b8c4db] hover:text-white">✕</button>
-    </div>
-    <div id="log-list" class="p-3 overflow-y-auto text-[11px] space-y-1.5 text-[#e6dcc8]"></div>
-  </div>
+  <script>
+    const PICTURE_TYPES = ["王", "女王", "市民", "土地", "資源"];
+    const SKILL_TYPES = ["引", "掴", "操", "妨", "肥", "転", "廻", "換", "見", "占"];
+    const SKILL_DESC = {
+      "引": "山札から2枚まで引き（表裏変更不可）、引いた枚数分手札から捨てる。",
+      "掴": "山札から1枚引き（表裏変更可）、手札から1枚捨てる。",
+      "操": "山札の上から5枚の表面を見て順序を並べ替える（表裏変更不可）。",
+      "妨": "相手1人を選び、手札を1枚捨てさせ、相手は1枚引く。",
+      "肥": "山札の上から3枚を墓地へ送る。",
+      "転": "任意のプレイヤー1人の手札を2枚まで反転（絵札⇄技札）させる。",
+      "廻": "墓地から1枚選び（表裏選択可）手札に加え、1枚捨てる。",
+      "換": "自分と相手1人が1枚ずつ選び交換する（表裏選択可）。",
+      "見": "相手1人の手札を1枚確認する。",
+      "占": "山札の上から2枚を見て、上下へ配置する（表裏変更可）。",
+      "技札ジョーカー": "墓地へ捨てたタイミングで任意の技札として発動。"
+    };
+    const MAX_CHAIN = 8;
 
-  <!-- ================= ENCYCLOPEDIA / RULES MODAL ================= -->
-  <div id="modal-encyclopedia" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-3 sm:p-6 backdrop-blur-sm">
-    <div class="bg-[#1a2234] border border-[#d4af37]/60 rounded-2xl w-full max-w-2xl max-h-[88vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-3.5 bg-[#12151c] border-b border-[#d4af37]/30">
-        <h2 class="font-serif-jp font-bold text-lg text-[#f3d77c]">📖 逆札建国 ルール・カード一覧</h2>
-        <button onclick="closeModal('modal-encyclopedia')" class="px-2.5 py-1 rounded bg-[#24304a] text-sm hover:bg-[#324266]">閉じる ✕</button>
-      </div>
-      <div class="flex border-b border-[#d4af37]/30 bg-[#141b29] text-xs sm:text-sm font-bold">
-        <button id="tab-rules" onclick="switchEncyclopediaTab('rules')" class="flex-1 py-2.5 border-b-2 border-[#d4af37] text-[#f3d77c]">基本ルール</button>
-        <button id="tab-pictures" onclick="switchEncyclopediaTab('pictures')" class="flex-1 py-2.5 border-b-2 border-transparent text-[#9fb0ce]">絵札一覧</button>
-        <button id="tab-skills" onclick="switchEncyclopediaTab('skills')" class="flex-1 py-2.5 border-b-2 border-transparent text-[#9fb0ce]">技札一覧（10種+J）</button>
-      </div>
-      <div id="encyclopedia-content" class="p-4 sm:p-5 overflow-y-auto text-xs sm:text-sm leading-relaxed space-y-3 text-[#f4efe6]"></div>
-    </div>
-  </div>
+    const state = {
+      playerCount: 2,
+      cpuLevel: "normal",
+      phase: "home", // home | draw | discard | chain | gameover
+      turnIndex: 0,
+      players: [],
+      deck: [],
+      graveyard: [],
+      logs: [],
+      chainQueue: [],
+      chainCount: 0,
+      pendingDiscardCount: 0,
+      pendingSkillCtx: null, // { actorId, skillName, isJoker, step, data }
+      suspendedSkill: null,
+      winnerId: null
+    };
 
-  <!-- ================= GENERIC INTERACTIVE MODAL (Skills / Graveyard / GameOver) ================= -->
-  <div id="modal-action" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-3 sm:p-6 backdrop-blur-sm">
-    <div class="bg-[#1a2234] border border-[#d4af37]/70 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
-      <div class="flex items-center justify-between px-5 py-3 bg-[#12151c] border-b border-[#d4af37]/40">
-        <h3 id="modal-action-title" class="font-serif-jp font-bold text-base sm:text-lg text-[#f3d77c]">操作</h3>
-        <button id="modal-action-close" onclick="closeModal('modal-action')" class="hidden px-2.5 py-1 rounded bg-[#24304a] text-xs">閉じる</button>
-      </div>
-      <div id="modal-action-body" class="p-4 sm:p-5 overflow-y-auto flex-1"></div>
-      <div id="modal-action-footer" class="px-5 py-3 bg-[#12151c]/80 border-t border-[#d4af37]/30 flex justify-end gap-2"></div>
-    </div>
-  </div>
+    function createDeck(playerCount) {
+      const picFaces = [];
+      for (const p of PICTURE_TYPES) {
+        for (let i = 0; i < 2 * playerCount; i++) picFaces.push({ kind: "picture", name: p, isJoker: false });
+      }
+      for (let i = 0; i < playerCount - 1; i++) {
+        picFaces.push({ kind: "picture", name: "絵札ジョーカー", isJoker: true });
+      }
 
-  <!-- ================= TOAST ================= -->
-  <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-2.5 rounded-full bg-[#12151c]/95 border border-[#d4af37] text-xs sm:text-sm font-bold text-[#f3d77c] shadow-2xl z-50 pointer-events-none"></div>
+      const skillFaces = [];
+      for (const s of SKILL_TYPES) {
+        for (let i = 0; i < playerCount; i++) skillFaces.push({ kind: "skill", name: s, isJoker: false });
+      }
+      for (let i = 0; i < playerCount - 1; i++) {
+        skillFaces.push({ kind: "skill", name: "技札ジョーカー", isJoker: true });
+      }
 
-<script>
-/* =====================================================================
-   1. MASTER DATA DEFINITIONS
-   ===================================================================== */
-const PICTURE_TYPES = ['王', '女王', '市民', '土地', '資源'];
+      shuffle(picFaces);
+      shuffle(skillFaces);
 
-const CARD_META = {
-  // Picture Cards
-  '王': { kind: 'picture', icon: '👑', name: '王', desc: '建国の象徴。5種揃えれば勝利条件を満たす。' },
-  '女王': { kind: 'picture', icon: '👸', name: '女王', desc: '国の要。5種揃えれば勝利条件を満たす。' },
-  '市民': { kind: 'picture', icon: '👥', name: '市民', desc: '国の礎。5種揃えれば勝利条件を満たす。' },
-  '土地': { kind: 'picture', icon: '⛰️', name: '土地', desc: '国の領土。5種揃えれば勝利条件を満たす。' },
-  '資源': { kind: 'picture', icon: '🌾', name: '資源', desc: '国の恵み。5種揃えれば勝利条件を満たす。' },
-  '絵J': { kind: 'picture', isJoker: true, icon: '✨', name: '絵札ジョーカー', desc: '自分に不足している任意の絵札として自動判定される。' },
-  // Skill Cards
-  '引': { kind: 'skill', icon: '📥', name: '引', desc: '山札から2枚まで引く（表裏変更不可）。その後、引いた枚数分手札から捨てる（0枚OK）。' },
-  '掴': { kind: 'skill', icon: '🤲', name: '掴', desc: '山札から1枚引く（表裏を選んで手札へ）。その後、手札から1枚捨てる。' },
-  '操': { kind: 'skill', icon: '🎛️', name: '操', desc: '山札の上から最大5枚を見て好きな順序に並び替える（表裏変更不可・裏面は見えない）。' },
-  '妨': { kind: 'skill', icon: '⚡', name: '妨', desc: '相手を1人選び、相手視点で見えている面で手札を1枚捨てさせる。その後、相手は山札から1枚引く。' },
-  '肥': { kind: 'skill', icon: '🪦', name: '肥', desc: '山札の上から最大3枚を墓地へ送る。' },
-  '転': { kind: 'skill', icon: '🔄', name: '転', desc: '自分または相手を選び、そのプレイヤーの手札を2枚まで反転させる（0枚OK）。' },
-  '廻': { kind: 'skill', icon: '♻️', name: '廻', desc: '墓地から1枚選び、表裏好きな方で手札に加える。その後、手札から1枚捨てる。' },
-  '換': { kind: 'skill', icon: '⇄', name: '換', desc: '自分と相手が非公開で手札を1枚ずつ選び交換。受け取る時に表裏を選べる。' },
-  '見': { kind: 'skill', icon: '👁️', name: '見', desc: '相手の手札を1枚選んで確認する。' },
-  '占': { kind: 'skill', icon: '🔮', name: '占', desc: '山札の上から最大2枚を見て、それぞれ表裏を選び、山札の上または下に置く。' },
-  '技J': { kind: 'skill', isJoker: true, icon: '🃏', name: '技札ジョーカー', desc: '墓地へ捨てたタイミングで任意の技札（10種）として発動できる。' }
-};
+      const cards = picFaces.map((pic, idx) => ({
+        id: "c_" + idx,
+        faces: { picture: pic, skill: skillFaces[idx] },
+        faceUp: Math.random() < 0.5 ? "picture" : "skill"
+      }));
+      shuffle(cards);
+      return cards;
+    }
 
-const SKILL_KEYS = ['引', '掴', '操', '妨', '肥', '転', '廻', '換', '見', '占'];
+    function shuffle(arr) {
+      for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+      }
+    }
 
-/* =====================================================================
-   2. GAME STATE & STRICT DATA MODEL
-   ===================================================================== */
-let state = {
-  deck: [],       // Array of { id, faceA, faceB, isFlipped }
-  graveyard: [],  // Array of card objects
-  players: [
-    { id: 0, name: 'あなた', isCpu: false, hand: [] },
-    { id: 1, name: '相手（CPU）', isCpu: true, hand: [] }
-  ],
-  turn: 0,        // 0 = player, 1 = cpu
-  phase: 'HOME',  // HOME | DRAW | DISCARD | SKILL_RESOLVE | CHECK_DECK | TURN_END | GAME_OVER
-  busy: false,    // Mutex lock to prevent double-clicks / race conditions
-  skillContext: null,
-  logs: []
-};
+    function visibleFace(card) {
+      return card.faces[card.faceUp];
+    }
 
-// Strict Helpers for Double-Sided Card
-function getVisibleFace(card) {
-  return card.isFlipped ? card.faceB : card.faceA;
-}
-function getHiddenFace(card) {
-  return card.isFlipped ? card.faceA : card.faceB;
-}
-function shuffle(arr) {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-function addLog(msg, color = '#e6dcc8') {
-  const time = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-  state.logs.unshift({ time, msg, color });
-  if (state.logs.length > 60) state.logs.pop();
-  const list = document.getElementById('log-list');
-  if (list) {
-    list.innerHTML = state.logs.map(l => `<div><span class="text-[#7e94be] text-[10px]">[${l.time}]</span> <span style="color:${l.color}">${l.msg}</span></div>`).join('');
-  }
-}
-function showToast(msg, ms = 1800) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.remove('hidden');
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.classList.add('hidden'), ms);
-}
+    function addLog(msg) {
+      state.logs.unshift(`[${new Date().toLocaleTimeString("ja-JP", { hour12: false })}] ${msg}`);
+      if (state.logs.length > 120) state.logs.length = 120;
+      renderLogs();
+    }
 
-/* =====================================================================
-   3. DECK GENERATION (Strict 2-player: 21 Picture faces + 21 Skill faces)
-   ===================================================================== */
-function buildInitialDeck() {
-  const picFaces = [];
-  PICTURE_TYPES.forEach(t => { for (let i = 0; i < 4; i++) picFaces.push(t); });
-  picFaces.push('絵J');
+    function rebuildDeckFromGraveyardIfEmpty() {
+      if (state.deck.length === 0 && state.graveyard.length > 0) {
+        state.deck = state.graveyard.splice(0, state.graveyard.length);
+        state.deck.forEach(c => { c.faceUp = Math.random() < 0.5 ? "picture" : "skill"; });
+        shuffle(state.deck);
+        addLog("山札が尽きたため、墓地全体を表裏ランダムでシャッフルし山札を再構築しました。");
+      }
+    }
 
-  const skillFaces = [];
-  SKILL_KEYS.forEach(s => { for (let i = 0; i < 2; i++) skillFaces.push(s); });
-  skillFaces.push('技J');
+    function drawFromDeck(player, allowFlip = false, preferredFace = null) {
+      rebuildDeckFromGraveyardIfEmpty();
+      if (state.deck.length === 0) return null;
+      const card = state.deck.pop();
+      if (allowFlip && preferredFace) card.faceUp = preferredFace;
+      player.hand.push(card);
+      return card;
+    }
 
-  const shuffledPics = shuffle(picFaces);
-  const shuffledSkills = shuffle(skillFaces);
+    function hasWinningHand(player) {
+      const picCards = player.hand.map(visibleFace).filter(f => f.kind === "picture");
+      const jokers = picCards.filter(f => f.isJoker).length;
+      const owned = new Set(picCards.filter(f => !f.isJoker).map(f => f.name));
+      const missing = PICTURE_TYPES.filter(t => !owned.has(t)).length;
+      return missing <= jokers;
+    }
 
-  const deck = [];
-  for (let i = 0; i < 21; i++) {
-    deck.push({
-      id: `card-${i + 1}`,
-      faceA: shuffledPics[i],
-      faceB: shuffledSkills[i],
-      isFlipped: Math.random() < 0.5
-    });
-  }
-  return shuffle(deck);
-}
+    function discardCard(player, cardId, options = { allowChain: true, chosenSkillName: null }) {
+      const idx = player.hand.findIndex(c => c.id === cardId);
+      if (idx === -1) return null;
+      const [card] = player.hand.splice(idx, 1);
+      const face = visibleFace(card);
+      state.graveyard.push(card);
+      addLog(`${player.name} が「${face.name}（${face.kind === "picture" ? "絵札" : "技札"}）」を墓地へ捨てました。`);
 
-function startGame() {
-  state.deck = buildInitialDeck();
-  state.graveyard = [];
-  state.players[0].hand = [];
-  state.players[1].hand = [];
-  state.logs = [];
-  state.busy = false;
-  state.skillContext = null;
+      if (options.allowChain && face.kind === "skill") {
+        if (state.chainCount < MAX_CHAIN) {
+          const skillName = face.isJoker ? (options.chosenSkillName || "引") : face.name;
+          state.chainQueue.push({
+            actorId: player.id,
+            skillName,
+            isJoker: face.isJoker,
+            cardId: card.id
+          });
+          addLog(`連鎖発生：${player.name} の「${skillName}」がキューに追加されました。`);
+        } else {
+          addLog("連鎖上限（8回）に達したため、今回の連鎖は打ち切られました。");
+        }
+      }
+      return card;
+    }
 
-  // Deal 5 cards each
-  for (let i = 0; i < 5; i++) {
-    state.players[0].hand.push(state.deck.shift());
-    state.players[1].hand.push(state.deck.shift());
-  }
+    function startGame() {
+      state.players = [];
+      for (let i = 0; i < state.playerCount; i++) {
+        state.players.push({
+          id: i,
+          name: i === 0 ? "あなた" : `CPU ${i}`,
+          isCpu: i !== 0,
+          hand: []
+        });
+      }
+      state.deck = createDeck(state.playerCount);
+      state.graveyard = [];
+      state.logs = [];
+      state.chainQueue = [];
+      state.chainCount = 0;
+      state.pendingDiscardCount = 0;
+      state.pendingSkillCtx = null;
+      state.suspendedSkill = null;
+      state.winnerId = null;
 
-  // Randomize first player
-  state.turn = Math.random() < 0.5 ? 0 : 1;
+      for (let r = 0; r < 5; r++) {
+        for (const p of state.players) {
+          drawFromDeck(p, false);
+        }
+      }
+      state.turnIndex = Math.floor(Math.random() * state.playerCount);
+      state.phase = "draw";
+      document.getElementById("homeScreen").style.display = "none";
+      document.getElementById("gameScreen").style.display = "block";
+      addLog(`ゲーム開始（${state.playerCount}人 / CPU:${state.cpuLevel}）。先攻は ${currentPlayer().name}。`);
+      renderAll();
+      maybeRunCpu();
+    }
 
-  document.getElementById('screen-home').classList.add('hidden');
-  document.getElementById('screen-game').classList.remove('hidden');
-  document.getElementById('btn-toggle-log').classList.remove('hidden');
+    function currentPlayer() {
+      return state.players[state.turnIndex];
+    }
 
-  addLog(`対局開始！ 先攻は【${state.players[state.turn].name}】です。`, '#f3d77c');
-  beginTurn();
-}
+    function processChainQueue() {
+      if (state.chainQueue.length === 0) {
+        rebuildDeckFromGraveyardIfEmpty();
+        state.phase = "discard";
+        renderAll();
+        maybeRunCpu();
+        return;
+      }
+      const item = state.chainQueue.shift();
+      state.chainCount += 1;
+      const actor = state.players[item.actorId];
+      state.phase = "chain";
 
-/* =====================================================================
-   4. WIN CONDITION CHECK (Auto Wildcard for Picture Joker)
-   ===================================================================== */
-function getPlayerPictureStatus(playerIdx) {
-  const hand = state.players[playerIdx].hand;
-  const found = new Set();
-  let jokers = 0;
-  hand.forEach(c => {
-    const face = getVisibleFace(c);
-    if (PICTURE_TYPES.includes(face)) found.add(face);
-    else if (face === '絵J') jokers++;
-  });
-  const missingCount = PICTURE_TYPES.length - found.size;
-  const isComplete = (found.size + jokers) >= 5;
-  return { found, jokers, missingCount, isComplete };
-}
-
-/* =====================================================================
-   5. STATE MACHINE: TURN FLOW
-   ===================================================================== */
-function setPhase(phase, title, desc) {
-  state.phase = phase;
-  document.getElementById('phase-title').textContent = title;
-  document.getElementById('phase-desc').textContent = desc;
-  renderAll();
-}
-
-function beginTurn() {
-  const p = state.players[state.turn];
-  if (p.isCpu) {
-    setPhase('DRAW', 'CPUのターン', 'CPUが山札からカードを引いています...');
-    setTimeout(cpuTakeTurn, 700);
-  } else {
-    setPhase('DRAW', 'あなたのターン：ドロー', '山札をタップしてカードを1枚引いてください（表裏変更不可）');
-  }
-}
-
-function handleDeckClick() {
-  if (state.busy) return;
-  if (state.turn === 0 && state.phase === 'DRAW') {
-    if (state.deck.length === 0) checkDeckRebuild();
-    const card = state.deck.shift();
-    if (!card) return;
-    state.players[0].hand.push(card);
-    addLog(`あなた は山札から「${getVisibleFace(card)}」を引いた。`, '#a8f0dc');
-    setPhase('DISCARD', 'あなたのターン：捨てる', '手札から1枚選んで墓地へ捨ててください（技札なら効果発動）');
-  }
-}
-
-function handlePlayerHandClick(cardIdx) {
-  if (state.busy || state.turn !== 0) return;
-
-  // Normal DISCARD phase
-  if (state.phase === 'DISCARD') {
-    const card = state.players[0].hand.splice(cardIdx, 1)[0];
-    const face = getVisibleFace(card);
-    state.graveyard.unshift(card);
-    addLog(`あなた は「${face}」を墓地へ捨てた。`, '#f4efe6');
-
-    if (CARD_META[face].kind === 'skill') {
-      if (face === '技J') {
-        openSkillJokerModal(0);
+      if (actor.isCpu) {
+        executeCpuSkill(actor, item.skillName);
+        rebuildDeckFromGraveyardIfEmpty();
+        setTimeout(() => {
+          processChainQueue();
+        }, 450);
       } else {
-        resolveSkill(0, face);
+        if (item.isJoker && !item.chosenByUser) {
+          openJokerSkillModal(item);
+        } else {
+          openSkillModal(actor, item.skillName);
+        }
       }
-    } else {
-      enterTurnEnd();
     }
-    return;
-  }
 
-  // Skill DISCARD sub-phase (for 引, 掴, 廻)
-  if (state.phase === 'SKILL_RESOLVE' && state.skillContext && state.skillContext.mode === 'discard') {
-    const card = state.players[0].hand.splice(cardIdx, 1)[0];
-    const face = getVisibleFace(card);
-    state.graveyard.unshift(card);
-    addLog(`あなた は効果により「${face}」を墓地へ捨てた。`, '#f4efe6');
-    state.skillContext.remaining--;
-    if (state.skillContext.remaining <= 0) {
-      finishSkill();
-    } else {
-      setPhase('SKILL_RESOLVE', `技札【${state.skillContext.skill}】`, `あと ${state.skillContext.remaining} 枚、手札から捨ててください。`);
+    function openJokerSkillModal(item) {
+      const body = document.createElement("div");
+      body.innerHTML = `<p>技札ジョーカーが墓地に落ちました。発動する技札を選んでください。</p>`;
+      const grid = document.createElement("div");
+      grid.className = "grid-2";
+      SKILL_TYPES.forEach(sk => {
+        const btn = document.createElement("button");
+        btn.textContent = `${sk}：${SKILL_DESC[sk]}`;
+        btn.style.textAlign = "left";
+        btn.onclick = () => {
+          closeModal();
+          openSkillModal(state.players[item.actorId], sk);
+        };
+        grid.appendChild(btn);
+      });
+      body.appendChild(grid);
+      openModal("技札ジョーカーの選択", body);
     }
-    return;
-  }
-}
 
-function finishSkill() {
-  state.skillContext = null;
-  checkDeckRebuild();
-  enterTurnEnd();
-}
+    function openSkillModal(actor, skillName, restoredCtx = null) {
+      state.pendingSkillCtx = restoredCtx || { actorId: actor.id, skillName, step: 0, data: {} };
+      const ctx = state.pendingSkillCtx;
+      const body = document.createElement("div");
 
-function checkDeckRebuild() {
-  if (state.deck.length === 0 && state.graveyard.length > 0) {
-    state.graveyard.forEach(c => { c.isFlipped = Math.random() < 0.5; });
-    state.deck = shuffle(state.graveyard);
-    state.graveyard = [];
-    addLog('🔄 山札が尽きたため、墓地全体の表裏をランダム化しシャッフルして新山札にしました！', '#f3d77c');
-    showToast('山札が尽きた！墓地を再構築しました', 2200);
-  }
-}
+      const info = document.createElement("p");
+      info.innerHTML = `<strong>技札「${skillName}」</strong>：${SKILL_DESC[skillName] || ""}`;
+      body.appendChild(info);
 
-function enterTurnEnd() {
-  const status = getPlayerPictureStatus(state.turn);
-  const p = state.players[state.turn];
-
-  if (p.isCpu) {
-    if (status.isComplete) {
-      endGame(1, 'CPUが5種類の絵札を揃え、建国を宣言しました！');
-      return;
-    }
-    state.turn = 0;
-    beginTurn();
-  } else {
-    if (status.isComplete) {
-      setPhase('TURN_END', '🎉 建国達成可能！', '「勝利宣言！」ボタンを押して勝利を確定させてください！');
-    } else {
-      state.turn = 1;
-      beginTurn();
-    }
-  }
-}
-
-function declarePlayerWin() {
-  const status = getPlayerPictureStatus(0);
-  if (status.isComplete) {
-    endGame(0, '5種類の絵札を揃え、見事に建国を達成しました！');
-  }
-}
-
-function confirmEndTurn() {
-  if (state.phase === 'TURN_END' && state.turn === 0) {
-    state.turn = 1;
-    beginTurn();
-  }
-}
-
-function endGame(winnerIdx, reason) {
-  state.phase = 'GAME_OVER';
-  renderAll();
-  const isPlayerWin = winnerIdx === 0;
-  openActionModal(
-    isPlayerWin ? '🏆 勝利！ 建国達成！' : '💀 敗北...',
-    `<div class="text-center py-4 space-y-3">
-      <div class="text-5xl">${isPlayerWin ? '👑' : '🌑'}</div>
-      <div class="font-serif-jp text-xl font-bold ${isPlayerWin ? 'text-[#f3d77c]' : 'text-[#e05a3e]'}">${state.players[winnerIdx].name} の勝利！</div>
-      <p class="text-sm text-[#e6dcc8]">${reason}</p>
-    </div>`,
-    `<button onclick="closeModal('modal-action'); startGame();" class="gold-btn px-5 py-2.5 rounded-xl text-sm">もう一度遊ぶ</button>`
-  );
-}
-
-/* =====================================================================
-   6. SKILL RESOLUTION ENGINE (ALL 10 SKILLS + JOKER)
-   ===================================================================== */
-function openSkillJokerModal(actorIdx) {
-  const html = `
-    <p class="text-xs text-[#e6dcc8] mb-3">任意の技札（10種）から発動する効果を選んでください：</p>
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
-      ${SKILL_KEYS.map(k => `
-        <button onclick="closeModal('modal-action'); resolveSkill(${actorIdx}, '${k}')" class="p-2.5 rounded-xl bg-[#12151c] border border-[#d4af37]/50 hover:bg-[#24304a] text-center transition">
-          <div class="text-2xl mb-1">${CARD_META[k].icon}</div>
-          <div class="font-serif-jp font-bold text-sm text-[#f3d77c]">${k}</div>
-        </button>
-      `).join('')}
-    </div>
-  `;
-  openActionModal('🃏 技札ジョーカー：技を選択', html, '');
-}
-
-function resolveSkill(actorIdx, skillKey) {
-  const actor = state.players[actorIdx];
-  const oppIdx = 1 - actorIdx;
-  const opp = state.players[oppIdx];
-  addLog(`【${actor.name}】が技札「${skillKey}」を発動！`, '#f3d77c');
-
-  if (actor.isCpu) {
-    resolveCpuSkill(skillKey);
-    return;
-  }
-
-  switch (skillKey) {
-    case '引': {
-      const maxDraw = Math.min(2, state.deck.length);
-      if (maxDraw === 0) { showToast('山札がありません'); finishSkill(); return; }
-      const html = `<p class="text-sm text-[#e6dcc8] mb-4">山札から何枚引きますか？（表裏は変えられません。引いた枚数分、手札から捨てます）</p>
-        <div class="flex justify-center gap-3">
-          ${[0,1,2].filter(n => n <= maxDraw).map(n => `
-            <button onclick="execDrawSkill(${n})" class="gold-btn px-5 py-2.5 rounded-xl text-sm">${n} 枚引く</button>
-          `).join('')}
-        </div>`;
-      openActionModal('📥 技札【引】', html, '');
-      break;
-    }
-    case '掴': {
-      if (state.deck.length === 0) { showToast('山札がありません'); finishSkill(); return; }
-      const card = state.deck.shift();
-      const html = `<p class="text-sm text-[#e6dcc8] mb-3">引いたカードの表裏を選んで手札に加えてください：</p>
-        <div class="flex justify-center gap-6 py-2">
-          <div onclick="execGrabSkill(${card.isFlipped})" class="cursor-pointer flex flex-col items-center gap-2 hover:scale-105 transition">
-            ${renderCardFaceHTML(getVisibleFace(card))}
-            <span class="text-xs font-bold text-[#f3d77c]">このまま加える</span>
-          </div>
-          <div onclick="execGrabSkill(${!card.isFlipped})" class="cursor-pointer flex flex-col items-center gap-2 hover:scale-105 transition">
-            ${renderCardFaceHTML(getHiddenFace(card))}
-            <span class="text-xs font-bold text-[#a8f0dc]">裏返して加える</span>
-          </div>
-        </div>`;
-      window._tempGrabCard = card;
-      openActionModal('🤲 技札【掴】', html, '');
-      break;
-    }
-    case '操': {
-      const count = Math.min(5, state.deck.length);
-      if (count === 0) { showToast('山札がありません'); finishSkill(); return; }
-      window._manipCards = state.deck.slice(0, count);
-      renderManipModal();
-      break;
-    }
-    case '妨': {
-      const html = `<p class="text-xs text-[#e6dcc8] mb-3">相手（CPU）から見えている面で、捨てさせる1枚を選んでください（その後相手は1枚引きます）：</p>
-        <div class="flex flex-wrap justify-center gap-2">
-          ${opp.hand.map((c, idx) => `
-            <div onclick="execSabotage(${idx})" class="cursor-pointer hover:scale-105 transition">
-              ${renderCardFaceHTML(getVisibleFace(c), true)}
-            </div>
-          `).join('')}
-        </div>`;
-      openActionModal('⚡ 技札【妨】', html, '');
-      break;
-    }
-    case '肥': {
-      const count = Math.min(3, state.deck.length);
-      for (let i = 0; i < count; i++) {
-        const c = state.deck.shift();
-        state.graveyard.unshift(c);
+      if (skillName === "肥") {
+        const btn = document.createElement("button");
+        btn.className = "primary";
+        btn.textContent = "山札の上から3枚を墓地へ送る";
+        btn.onclick = () => {
+          for (let i = 0; i < 3; i++) {
+            rebuildDeckFromGraveyardIfEmpty();
+            if (state.deck.length === 0) break;
+            const c = state.deck.pop();
+            state.graveyard.push(c);
+            addLog(`肥：山札から「${visibleFace(c).name}」を墓地へ送りました。`);
+          }
+          finishHumanSkill();
+        };
+        body.appendChild(btn);
+      } else if (skillName === "引") {
+        const p = document.createElement("p");
+        p.textContent = "引く枚数（0〜2枚）を選んでください。引いた枚数分手札から捨てます。";
+        body.appendChild(p);
+        [0, 1, 2].forEach(n => {
+          const btn = document.createElement("button");
+          btn.textContent = `${n}枚引く`;
+          btn.style.marginRight = "8px";
+          btn.onclick = () => {
+            for (let i = 0; i < n; i++) drawFromDeck(actor, false);
+            state.pendingDiscardCount = n;
+            addLog(`引：${n}枚引きました。${n}枚手札から捨ててください。`);
+            state.pendingSkillCtx = null;
+            state.suspendedSkill = null;
+            updateResumeButton();
+            closeModal();
+            state.phase = "discard";
+            renderAll();
+          };
+          body.appendChild(btn);
+        });
+      } else if (skillName === "掴") {
+        ["picture", "skill"].forEach(faceKey => {
+          const btn = document.createElement("button");
+          btn.textContent = `1枚引き、${faceKey === "picture" ? "絵札面" : "技札面"}を上にする`;
+          btn.style.marginRight = "8px";
+          btn.onclick = () => {
+            drawFromDeck(actor, true, faceKey);
+            state.pendingDiscardCount = 1;
+            addLog(`掴：1枚引きました。手札から1枚捨ててください。`);
+            state.pendingSkillCtx = null;
+            state.suspendedSkill = null;
+            updateResumeButton();
+            closeModal();
+            state.phase = "discard";
+            renderAll();
+          };
+          body.appendChild(btn);
+        });
+      } else if (skillName === "操") {
+        const top5 = [];
+        for (let i = 0; i < 5 && state.deck.length > 0; i++) top5.push(state.deck.pop());
+        if (top5.length === 0) {
+          finishHumanSkill();
+          return;
+        }
+        const order = top5.map((_, i) => i);
+        const list = document.createElement("div");
+        list.className = "cards-row";
+        const renderOrder = () => {
+          list.innerHTML = "";
+          order.forEach((idx, pos) => {
+            const c = top5[idx];
+            const f = visibleFace(c);
+            const box = document.createElement("div");
+            box.className = "play-card mini";
+            box.innerHTML = `<span class="badge">${pos + 1}番目</span><div class="card-name">${f.name}</div>`;
+            const upBtn = document.createElement("button");
+            upBtn.textContent = "↑";
+            upBtn.disabled = pos === 0;
+            upBtn.onclick = () => { [order[pos - 1], order[pos]] = [order[pos], order[pos - 1]]; renderOrder(); };
+            const dnBtn = document.createElement("button");
+            dnBtn.textContent = "↓";
+            dnBtn.disabled = pos === order.length - 1;
+            dnBtn.onclick = () => { [order[pos + 1], order[pos]] = [order[pos], order[pos + 1]]; renderOrder(); };
+            box.appendChild(upBtn);
+            box.appendChild(dnBtn);
+            list.appendChild(box);
+          });
+        };
+        renderOrder();
+        body.appendChild(list);
+        const okBtn = document.createElement("button");
+        okBtn.className = "primary";
+        okBtn.style.marginTop = "10px";
+        okBtn.textContent = "この順序で山札に戻す";
+        okBtn.onclick = () => {
+          for (let i = order.length - 1; i >= 0; i--) state.deck.push(top5[order[i]]);
+          addLog(`操：山札の上から${top5.length}枚を並び替えました。`);
+          finishHumanSkill();
+        };
+        body.appendChild(okBtn);
+      } else if (skillName === "転") {
+        state.players.forEach(p => {
+          const btn = document.createElement("button");
+          btn.textContent = `${p.name} の手札を2枚反転`;
+          btn.style.margin = "4px";
+          btn.onclick = () => {
+            for (let i = 0; i < Math.min(2, p.hand.length); i++) {
+              p.hand[i].faceUp = p.hand[i].faceUp === "picture" ? "skill" : "picture";
+            }
+            addLog(`転：${p.name} の手札を反転させました。`);
+            finishHumanSkill();
+          };
+          body.appendChild(btn);
+        });
+      } else if (skillName === "妨" || skillName === "見" || skillName === "換") {
+        const targets = state.players.filter(p => p.id !== actor.id);
+        targets.forEach(t => {
+          const btn = document.createElement("button");
+          btn.textContent = `${t.name} を選択`;
+          btn.style.margin = "4px";
+          btn.onclick = () => {
+            if (skillName === "見") {
+              const names = t.hand.map(c => visibleFace(c).name).join(" / ");
+              addLog(`見：${t.name} の手札を確認（${names}）。`);
+              alert(`${t.name} の手札：${names}`);
+              finishHumanSkill();
+            } else if (skillName === "妨") {
+              if (t.hand.length > 0) {
+                const pick = t.hand[0];
+                discardCard(t, pick.id, { allowChain: true });
+                drawFromDeck(t, false);
+              }
+              finishHumanSkill();
+            } else if (skillName === "換") {
+              if (actor.hand.length > 0 && t.hand.length > 0) {
+                const myCard = actor.hand.pop();
+                const oppCard = t.hand.pop();
+                actor.hand.push(oppCard);
+                t.hand.push(myCard);
+                addLog(`換：${actor.name} と ${t.name} が手札を1枚交換しました。`);
+              }
+              finishHumanSkill();
+            }
+          };
+          body.appendChild(btn);
+        });
+      } else if (skillName === "廻") {
+        if (state.graveyard.length === 0) {
+          addLog("廻：墓地が空のため不発。");
+          finishHumanSkill();
+          return;
+        }
+        const gRow = document.createElement("div");
+        gRow.className = "cards-row";
+        state.graveyard.slice(-6).reverse().forEach(c => {
+          const box = document.createElement("div");
+          box.className = "play-card mini";
+          box.innerHTML = `<div class="card-name">${c.faces.picture.name} / ${c.faces.skill.name}</div>`;
+          const b1 = document.createElement("button");
+          b1.textContent = "絵札で回収";
+          b1.onclick = () => {
+            const idx = state.graveyard.findIndex(x => x.id === c.id);
+            if (idx !== -1) {
+              const [card] = state.graveyard.splice(idx, 1);
+              card.faceUp = "picture";
+              actor.hand.push(card);
+              state.pendingDiscardCount = 1;
+              addLog(`廻：墓地から「${c.faces.picture.name}」を回収。1枚捨ててください。`);
+            }
+            state.pendingSkillCtx = null;
+            state.suspendedSkill = null;
+            updateResumeButton();
+            closeModal();
+            state.phase = "discard";
+            renderAll();
+          };
+          box.appendChild(b1);
+          gRow.appendChild(box);
+        });
+        body.appendChild(gRow);
+      } else if (skillName === "占") {
+        const top2 = [];
+        for (let i = 0; i < 2 && state.deck.length > 0; i++) top2.push(state.deck.pop());
+        if (top2.length > 0) {
+          const info2 = document.createElement("p");
+          info2.textContent = "確認：" + top2.map(c => `${c.faces.picture.name}/${c.faces.skill.name}`).join("、");
+          body.appendChild(info2);
+          const btn = document.createElement("button");
+          btn.className = "primary";
+          btn.textContent = "山札の上に戻す";
+          btn.onclick = () => {
+            for (let i = top2.length - 1; i >= 0; i--) state.deck.push(top2[i]);
+            addLog("占：山札の上から2枚を確認して戻しました。");
+            finishHumanSkill();
+          };
+          body.appendChild(btn);
+        } else {
+          finishHumanSkill();
+        }
       }
-      addLog(`山札の上から ${count} 枚を墓地へ送った。`, '#c7d7f4');
-      showToast(`山札から ${count} 枚を墓地へ送りました`);
-      finishSkill();
-      break;
-    }
-    case '転': {
-      const html = `<p class="text-sm text-[#e6dcc8] mb-4">誰の手札を反転させますか？（2枚まで選択可）</p>
-        <div class="flex justify-center gap-4">
-          <button onclick="openFlipSelectModal(0)" class="gold-btn px-5 py-2.5 rounded-xl text-sm">自分の手札</button>
-          <button onclick="openFlipSelectModal(1)" class="px-5 py-2.5 rounded-xl bg-[#24304a] border border-[#d4af37] text-sm font-bold text-[#f3d77c]">相手の手札</button>
-        </div>`;
-      openActionModal('🔄 技札【転】', html, '');
-      break;
-    }
-    case '廻': {
-      if (state.graveyard.length === 0) { showToast('墓地にカードがありません'); finishSkill(); return; }
-      const html = `<p class="text-xs text-[#e6dcc8] mb-3">墓地から回収するカードを1枚選んでください：</p>
-        <div class="flex flex-wrap justify-center gap-2 max-h-60 overflow-y-auto">
-          ${state.graveyard.map((c, idx) => `
-            <div onclick="openRecoverFlipModal(${idx})" class="cursor-pointer hover:scale-105 transition">
-              ${renderCardFaceHTML(getVisibleFace(c), true)}
-            </div>
-          `).join('')}
-        </div>`;
-      openActionModal('♻️ 技札【廻】', html, '');
-      break;
-    }
-    case '換': {
-      const html = `<p class="text-xs text-[#e6dcc8] mb-3">相手に渡す手札を1枚選んでください（相手も同時に1枚選び交換します）：</p>
-        <div class="flex flex-wrap justify-center gap-2">
-          ${actor.hand.map((c, idx) => `
-            <div onclick="execExchange(${idx})" class="cursor-pointer hover:scale-105 transition">
-              ${renderCardFaceHTML(getVisibleFace(c), true)}
-            </div>
-          `).join('')}
-        </div>`;
-      openActionModal('⇄ 技札【換】', html, '');
-      break;
-    }
-    case '見': {
-      const html = `<p class="text-xs text-[#e6dcc8] mb-3">確認する相手の手札を1枚選んでください：</p>
-        <div class="flex flex-wrap justify-center gap-3">
-          ${opp.hand.map((c, idx) => `
-            <div onclick="execPeek(${idx})" class="cursor-pointer hover:scale-105 transition card-scene mini">
-              <div class="card-face face-back-hidden justify-center text-[#f3d77c] font-bold">?</div>
-            </div>
-          `).join('')}
-        </div>`;
-      openActionModal('👁️ 技札【見】', html, '');
-      break;
-    }
-    case '占': {
-      const count = Math.min(2, state.deck.length);
-      if (count === 0) { showToast('山札がありません'); finishSkill(); return; }
-      window._scryCards = state.deck.splice(0, count).map(c => ({ card: c, flipped: c.isFlipped, pos: 'top' }));
-      renderScryModal();
-      break;
-    }
-  }
-}
 
-/* Sub-handlers for Player Skills */
-function execDrawSkill(n) {
-  closeModal('modal-action');
-  if (n === 0) { finishSkill(); return; }
-  for (let i = 0; i < n; i++) state.players[0].hand.push(state.deck.shift());
-  addLog(`あなた は山札から ${n} 枚引いた。`, '#a8f0dc');
-  state.skillContext = { skill: '引', mode: 'discard', remaining: n };
-  setPhase('SKILL_RESOLVE', '技札【引】', `手札から ${n} 枚を選んで墓地へ捨ててください。`);
-}
+      // ④ キャンセルして盤面を見るボタン
+      const cancelWrap = document.createElement("div");
+      cancelWrap.style.marginTop = "16px";
+      cancelWrap.style.borderTop = "1px solid var(--border)";
+      cancelWrap.style.paddingTop = "10px";
+      const cancelBtn = document.createElement("button");
+      cancelBtn.textContent = "キャンセル（盤面を確認して後で再開）";
+      cancelBtn.onclick = () => {
+        state.suspendedSkill = { actorId: actor.id, skillName };
+        updateResumeButton();
+        closeModal();
+        addLog(`技札「${skillName}」を一時中断しました。上部「技札を再開」から戻れます。`);
+      };
+      cancelWrap.appendChild(cancelBtn);
+      body.appendChild(cancelWrap);
 
-function execGrabSkill(flipped) {
-  closeModal('modal-action');
-  const c = window._tempGrabCard;
-  c.isFlipped = flipped;
-  state.players[0].hand.push(c);
-  addLog(`あなた は「${getVisibleFace(c)}」を手札に加えた。`, '#a8f0dc');
-  state.skillContext = { skill: '掴', mode: 'discard', remaining: 1 };
-  setPhase('SKILL_RESOLVE', '技札【掴】', '手札から1枚選んで墓地へ捨ててください。');
-}
+      openModal(`技札実行：${skillName}`, body);
+    }
 
-function renderManipModal() {
-  const arr = window._manipCards;
-  const html = `<p class="text-xs text-[#e6dcc8] mb-3">左が山札の一番上になります。ボタンで順序を入れ替えてください（表裏変更不可）：</p>
-    <div class="flex flex-wrap justify-center gap-2 items-center mb-4">
-      ${arr.map((c, idx) => `
-        <div class="flex flex-col items-center gap-1">
-          <span class="text-[10px] text-[#f3d77c]">${idx + 1}番目</span>
-          ${renderCardFaceHTML(getVisibleFace(c), true)}
-          <div class="flex gap-1">
-            <button ${idx===0?'disabled':''} onclick="moveManip(${idx}, -1)" class="px-2 py-0.5 rounded bg-[#24304a] text-[10px] disabled:opacity-30">←</button>
-            <button ${idx===arr.length-1?'disabled':''} onclick="moveManip(${idx}, 1)" class="px-2 py-0.5 rounded bg-[#24304a] text-[10px] disabled:opacity-30">→</button>
+    function finishHumanSkill() {
+      state.pendingSkillCtx = null;
+      state.suspendedSkill = null;
+      updateResumeButton();
+      closeModal();
+      rebuildDeckFromGraveyardIfEmpty();
+      processChainQueue();
+    }
+
+    function updateResumeButton() {
+      const btn = document.getElementById("btnResumeSkill");
+      btn.style.display = state.suspendedSkill ? "inline-block" : "none";
+      if (state.suspendedSkill) btn.textContent = `技札「${state.suspendedSkill.skillName}」を再開`;
+    }
+
+    function executeCpuSkill(cpu, skillName) {
+      if (skillName === "肥") {
+        for (let i = 0; i < 3; i++) {
+          rebuildDeckFromGraveyardIfEmpty();
+          if (state.deck.length === 0) break;
+          state.graveyard.push(state.deck.pop());
+        }
+        addLog(`CPU「肥」：山札から3枚墓地へ。`);
+      } else if (skillName === "引") {
+        drawFromDeck(cpu, false);
+        if (cpu.hand.length > 5) discardCard(cpu, cpu.hand[0].id, { allowChain: true });
+      } else if (skillName === "掴") {
+        drawFromDeck(cpu, true, "picture");
+        if (cpu.hand.length > 5) discardCard(cpu, cpu.hand[0].id, { allowChain: true });
+      } else if (skillName === "妨") {
+        const target = state.players.find(p => p.id !== cpu.id);
+        if (target && target.hand.length > 0) {
+          discardCard(target, target.hand[0].id, { allowChain: true });
+          drawFromDeck(target, false);
+        }
+      } else if (skillName === "転") {
+        if (cpu.hand.length > 0) cpu.hand[0].faceUp = cpu.hand[0].faceUp === "picture" ? "skill" : "picture";
+      } else if (skillName === "換") {
+        const target = state.players.find(p => p.id !== cpu.id);
+        if (target && cpu.hand.length && target.hand.length) {
+          const a = cpu.hand.pop();
+          const b = target.hand.pop();
+          cpu.hand.push(b);
+          target.hand.push(a);
+        }
+      } else {
+        addLog(`CPU「${skillName}」を実行しました。`);
+      }
+    }
+
+    function maybeRunCpu() {
+      if (state.phase === "gameover") return;
+      const p = currentPlayer();
+      if (!p.isCpu) return;
+
+      setTimeout(() => {
+        if (state.phase === "draw") {
+          drawFromDeck(p, false);
+          state.phase = "discard";
+          renderAll();
+          maybeRunCpu();
+        } else if (state.phase === "discard") {
+          if (hasWinningHand(p)) {
+            state.winnerId = p.id;
+            state.phase = "gameover";
+            addLog(`${p.name} が5種を揃えて勝利宣言しました！`);
+            renderAll();
+            return;
+          }
+          // 難易度別の破棄選定
+          let pick = p.hand[0];
+          if (state.cpuLevel === "hard") {
+            const skillCard = p.hand.find(c => visibleFace(c).kind === "skill");
+            if (skillCard) pick = skillCard;
+          }
+          discardCard(p, pick.id, { allowChain: true });
+          state.chainCount = 0;
+          processChainQueue();
+          if (state.chainQueue.length === 0) {
+            nextTurn();
+          }
+        }
+      }, 550);
+    }
+
+    function nextTurn() {
+      state.turnIndex = (state.turnIndex + 1) % state.playerCount;
+      state.phase = "draw";
+      state.chainCount = 0;
+      addLog(`--- ${currentPlayer().name} のターン ---`);
+      renderAll();
+      maybeRunCpu();
+    }
+
+    function openGraveyardModal() {
+      const wrap = document.createElement("div");
+      if (state.graveyard.length === 0) {
+        wrap.textContent = "墓地にカードはありません。";
+        openModal("墓地（表裏確認）", wrap);
+        return;
+      }
+      const row = document.createElement("div");
+      row.className = "cards-row";
+      state.graveyard.slice().reverse().forEach((c, i) => {
+        const box = document.createElement("div");
+        box.className = "play-card";
+        const f = visibleFace(c);
+        const back = c.faceUp === "picture" ? c.faces.skill : c.faces.picture;
+        box.innerHTML = `
+          <span class="badge ${f.kind}">表面：${f.name}</span>
+          <div class="card-name">${f.name}</div>
+          <div class="card-sub">裏面：${back.name}（${back.kind === "picture" ? "絵札" : "技札"}）</div>
+          <div class="card-sub">#${state.graveyard.length - i}</div>
+        `;
+        row.appendChild(box);
+      });
+      wrap.appendChild(row);
+      openModal("墓地（表裏確認）", wrap);
+    }
+
+    function openGuideModal() {
+      const wrap = document.createElement("div");
+      const tabs = document.createElement("div");
+      tabs.className = "tabs";
+      const content = document.createElement("div");
+
+      const showTab = (key) => {
+        [...tabs.children].forEach(b => b.classList.toggle("active", b.dataset.k === key));
+        if (key === "rules") {
+          content.innerHTML = `
+            <p><strong>勝利条件：</strong>「王・女王・市民・土地・資源」を揃え、ターン終了時に勝利宣言。</p>
+            <p><strong>絵札ジョーカー：</strong>不足している任意の絵札として自動判定。</p>
+            <p><strong>連鎖：</strong>技札で手札を捨てた時、その技札が連鎖キューに積まれて順次発動。</p>
+          `;
+        } else if (key === "picture") {
+          content.innerHTML = `<div class="grid-2">${PICTURE_TYPES.map(t => `<div class="info-card"><strong>${t}</strong><div class="card-sub">建国に必要な5種類の絵札。</div></div>`).join("")}</div>`;
+        } else {
+          content.innerHTML = `<div class="grid-2">${Object.entries(SKILL_DESC).map(([k, v]) => `<div class="info-card"><strong>${k}</strong><div class="card-sub">${v}</div></div>`).join("")}</div>`;
+        }
+      };
+
+      [["rules", "基本ルール"], ["picture", "絵札"], ["skill", "技札"]].forEach(([k, label], i) => {
+        const b = document.createElement("button");
+        b.dataset.k = k;
+        b.textContent = label;
+        if (i === 0) b.classList.add("active");
+        b.onclick = () => showTab(k);
+        tabs.appendChild(b);
+      });
+
+      wrap.appendChild(tabs);
+      wrap.appendChild(content);
+      showTab("rules");
+      openModal("絵札・技札・ルール事典", wrap);
+    }
+
+    function openModal(title, node) {
+      document.getElementById("modalTitle").textContent = title;
+      const body = document.getElementById("modalBody");
+      body.innerHTML = "";
+      body.appendChild(node);
+      document.getElementById("modalBackdrop").classList.add("open");
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.remove("open");
+    }
+
+    function renderAll() {
+      const p = currentPlayer();
+      const status = document.getElementById("turnStatus");
+      if (state.phase === "gameover") {
+        status.innerHTML = `<strong>勝者：${state.players[state.winnerId].name}！</strong>`;
+      } else {
+        status.innerHTML = `手番：<strong>${p.name}</strong> ／ フェーズ：<strong>${state.phase}</strong>` +
+          (state.pendingDiscardCount > 0 ? `（あと${state.pendingDiscardCount}枚捨てる）` : "");
+      }
+
+      document.getElementById("btnDrawTurn").disabled = !(p.id === 0 && state.phase === "draw");
+      document.getElementById("btnDeclareWin").disabled = !(p.id === 0 && hasWinningHand(state.players[0]) && state.phase !== "gameover");
+      document.getElementById("btnEndTurn").disabled = !(p.id === 0 && state.phase === "discard" && state.pendingDiscardCount === 0);
+
+      // ① 相手の手札（裏側＝あなたから見える面）を常時表示
+      const oppArea = document.getElementById("opponentsArea");
+      oppArea.innerHTML = "";
+      state.players.filter(pl => pl.id !== 0).forEach(pl => {
+        const box = document.createElement("div");
+        box.className = "opp-box" + (pl.id === state.turnIndex ? " active-turn" : "");
+        const cardsHtml = pl.hand.map(c => {
+          const f = visibleFace(c);
+          return `<div class="play-card mini kind-${f.kind}">
+            <span class="badge ${f.kind}">${f.kind === "picture" ? "絵札" : "技札"}</span>
+            <div class="card-name">${f.name}</div>
+          </div>`;
+        }).join("");
+        box.innerHTML = `<div class="opp-head"><span>${pl.name}</span><span>${pl.hand.length}枚</span></div><div class="cards-row">${cardsHtml}</div>`;
+        oppArea.appendChild(box);
+      });
+
+      // 山札・墓地
+      document.getElementById("deckCount").textContent = `${state.deck.length}枚`;
+      const topDeck = state.deck[state.deck.length - 1];
+      document.getElementById("deckTopPreview").innerHTML = topDeck
+        ? `<span class="badge ${visibleFace(topDeck).kind}">${visibleFace(topDeck).name}</span>`
+        : `<span class="card-sub">なし</span>`;
+
+      document.getElementById("graveCount").textContent = `${state.graveyard.length}枚`;
+      const topGrave = state.graveyard[state.graveyard.length - 1];
+      document.getElementById("graveTopPreview").innerHTML = topGrave
+        ? `<span class="badge ${visibleFace(topGrave).kind}">${visibleFace(topGrave).name}</span>`
+        : `<span class="card-sub">なし</span>`;
+
+      // 連鎖バナー
+      const chainBanner = document.getElementById("chainBanner");
+      chainBanner.classList.toggle("show", state.chainQueue.length > 0 && !currentPlayer().isCpu);
+      document.getElementById("chainBannerText").textContent = `連鎖キュー：${state.chainQueue.length}件待機中`;
+
+      // あなたの手札
+      const me = state.players[0];
+      const handArea = document.getElementById("playerHandArea");
+      handArea.innerHTML = "";
+      document.getElementById("handHint").textContent = hasWinningHand(me) ? "5種達成中！ターン終了時に勝利宣言できます" : "";
+
+      me.hand.forEach(card => {
+        const f = visibleFace(card);
+        const el = document.createElement("div");
+        el.className = `play-card kind-${f.kind}`;
+        el.innerHTML = `
+          <div>
+            <span class="badge ${f.kind}">${f.kind === "picture" ? "絵札" : "技札"}</span>
+            <div class="card-name">${f.name}</div>
+            <div class="card-sub">裏：${card.faceUp === "picture" ? card.faces.skill.name : card.faces.picture.name}</div>
           </div>
-        </div>
-      `).join('')}
-    </div>`;
-  openActionModal('🎛️ 技札【操】並び替え', html, `<button onclick="commitManip()" class="gold-btn px-5 py-2 rounded-xl text-sm">この順序で確定</button>`);
-}
-function moveManip(idx, dir) {
-  const a = window._manipCards;
-  [a[idx], a[idx + dir]] = [a[idx + dir], a[idx]];
-  renderManipModal();
-}
-function commitManip() {
-  state.deck.splice(0, window._manipCards.length, ...window._manipCards);
-  closeModal('modal-action');
-  addLog('あなた は山札の上を並び替えた。', '#c7d7f4');
-  finishSkill();
-}
+        `;
+        const actions = document.createElement("div");
+        actions.className = "card-actions";
 
-function execSabotage(oppCardIdx) {
-  closeModal('modal-action');
-  const opp = state.players[1];
-  const discarded = opp.hand.splice(oppCardIdx, 1)[0];
-  state.graveyard.unshift(discarded);
-  addLog(`あなた はCPUの「${getVisibleFace(discarded)}」を捨てさせた！`, '#f3d77c');
-  if (state.deck.length > 0) {
-    opp.hand.push(state.deck.shift());
-  }
-  finishSkill();
-}
+        const flipBtn = document.createElement("button");
+        flipBtn.textContent = "反転";
+        flipBtn.onclick = () => {
+          card.faceUp = card.faceUp === "picture" ? "skill" : "picture";
+          renderAll();
+        };
 
-function openFlipSelectModal(targetIdx) {
-  window._flipTargetIdx = targetIdx;
-  window._flipSelected = new Set();
-  renderFlipSelectModal();
-}
-function renderFlipSelectModal() {
-  const tIdx = window._flipTargetIdx;
-  const hand = state.players[tIdx].hand;
-  const sel = window._flipSelected;
-  const html = `<p class="text-xs text-[#e6dcc8] mb-3">反転させるカードを2枚まで選んでください（現在 ${sel.size}/2 枚）：</p>
-    <div class="flex flex-wrap justify-center gap-2">
-      ${hand.map((c, idx) => `
-        <div onclick="toggleFlipSelect(${idx})" class="cursor-pointer transition ${sel.has(idx) ? 'ring-4 ring-[#f3d77c] rounded-xl scale-105' : ''}">
-          ${tIdx === 0 ? renderCardFaceHTML(getVisibleFace(c), true) : `<div class="card-scene mini"><div class="card-face face-back-hidden justify-center text-[#f3d77c] font-bold">札${idx+1}</div></div>`}
-        </div>
-      `).join('')}
-    </div>`;
-  openActionModal('🔄 技札【転】対象選択', html, `<button onclick="commitFlip()" class="gold-btn px-5 py-2 rounded-xl text-sm">反転を実行</button>`);
-}
-function toggleFlipSelect(idx) {
-  const sel = window._flipSelected;
-  if (sel.has(idx)) sel.delete(idx);
-  else if (sel.size < 2) sel.add(idx);
-  renderFlipSelectModal();
-}
-function commitFlip() {
-  const tIdx = window._flipTargetIdx;
-  const hand = state.players[tIdx].hand;
-  window._flipSelected.forEach(idx => { hand[idx].isFlipped = !hand[idx].isFlipped; });
-  addLog(`あなた は【${state.players[tIdx].name}】の手札を ${window._flipSelected.size} 枚反転させた。`, '#a8f0dc');
-  closeModal('modal-action');
-  finishSkill();
-}
+        const discardBtn = document.createElement("button");
+        discardBtn.className = "primary";
+        discardBtn.textContent = "捨てる";
+        const canDiscard = (state.phase === "discard" && (currentPlayer().id === 0 || state.pendingDiscardCount > 0));
+        discardBtn.disabled = !canDiscard;
+        discardBtn.onclick = () => {
+          if (state.pendingDiscardCount > 0) {
+            state.pendingDiscardCount -= 1;
+            discardCard(me, card.id, { allowChain: true });
+            renderAll();
+            if (state.pendingDiscardCount === 0) processChainQueue();
+            return;
+          }
+          discardCard(me, card.id, { allowChain: true });
+          state.chainCount = 0;
+          processChainQueue();
+          if (state.chainQueue.length === 0) nextTurn();
+        };
 
-function openRecoverFlipModal(graveIdx) {
-  const card = state.graveyard.splice(graveIdx, 1)[0];
-  window._tempRecoverCard = card;
-  const html = `<p class="text-sm text-[#e6dcc8] mb-3">手札に加える面を選んでください：</p>
-    <div class="flex justify-center gap-6 py-2">
-      <div onclick="execRecover(${card.isFlipped})" class="cursor-pointer flex flex-col items-center gap-2 hover:scale-105 transition">
-        ${renderCardFaceHTML(getVisibleFace(card))}
-        <span class="text-xs font-bold text-[#f3d77c]">このまま加える</span>
-      </div>
-      <div onclick="execRecover(${!card.isFlipped})" class="cursor-pointer flex flex-col items-center gap-2 hover:scale-105 transition">
-        ${renderCardFaceHTML(getHiddenFace(card))}
-        <span class="text-xs font-bold text-[#a8f0dc]">裏返して加える</span>
-      </div>
-    </div>`;
-  openActionModal('♻️ 技札【廻】面を選択', html, '');
-}
-function execRecover(flipped) {
-  closeModal('modal-action');
-  const c = window._tempRecoverCard;
-  c.isFlipped = flipped;
-  state.players[0].hand.push(c);
-  addLog(`あなた は墓地から「${getVisibleFace(c)}」を回収した。`, '#a8f0dc');
-  state.skillContext = { skill: '廻', mode: 'discard', remaining: 1 };
-  setPhase('SKILL_RESOLVE', '技札【廻】', '手札から1枚選んで墓地へ捨ててください。');
-}
+        actions.appendChild(flipBtn);
+        actions.appendChild(discardBtn);
+        el.appendChild(actions);
+        handArea.appendChild(el);
+      });
 
-function execExchange(myIdx) {
-  const myCard = state.players[0].hand.splice(myIdx, 1)[0];
-  const cpuHand = state.players[1].hand;
-  const cpuIdx = Math.floor(Math.random() * cpuHand.length);
-  const cpuCard = cpuHand.splice(cpuIdx, 1)[0];
-  cpuHand.push(myCard);
-  window._receivedExchangeCard = cpuCard;
+      renderLogs();
+    }
 
-  const html = `<p class="text-sm text-[#e6dcc8] mb-3">相手から受け取ったカードの表裏を選んで手札に加えてください：</p>
-    <div class="flex justify-center gap-6 py-2">
-      <div onclick="commitExchange(${cpuCard.isFlipped})" class="cursor-pointer flex flex-col items-center gap-2 hover:scale-105 transition">
-        ${renderCardFaceHTML(getVisibleFace(cpuCard))}
-        <span class="text-xs font-bold text-[#f3d77c]">このまま加える</span>
-      </div>
-      <div onclick="commitExchange(${!cpuCard.isFlipped})" class="cursor-pointer flex flex-col items-center gap-2 hover:scale-105 transition">
-        ${renderCardFaceHTML(getHiddenFace(cpuCard))}
-        <span class="text-xs font-bold text-[#a8f0dc]">裏返して加える</span>
-      </div>
-    </div>`;
-  openActionModal('⇄ 技札【換】受け取り', html, '');
-}
-function commitExchange(flipped) {
-  closeModal('modal-action');
-  const c = window._receivedExchangeCard;
-  c.isFlipped = flipped;
-  state.players[0].hand.push(c);
-  addLog(`あなた とCPUが手札を1枚交換した。`, '#f3d77c');
-  finishSkill();
-}
+    function renderLogs() {
+      const box = document.getElementById("logBox");
+      box.innerHTML = state.logs.map(l => `<div class="log-item">${l}</div>`).join("");
+    }
 
-function execPeek(oppIdx) {
-  const c = state.players[1].hand[oppIdx];
-  const html = `<div class="flex flex-col items-center gap-3 py-3">
-    <p class="text-sm text-[#e6dcc8]">CPUの手札の正体は…</p>
-    ${renderCardFaceHTML(getVisibleFace(c))}
-    <p class="text-xs text-[#9fb0ce]">（裏面は確認できません）</p>
-  </div>`;
-  addLog(`あなた はCPUの手札を1枚確認した。`, '#c7d7f4');
-  openActionModal('👁️ 技札【見】結果', html, `<button onclick="closeModal('modal-action'); finishSkill();" class="gold-btn px-5 py-2 rounded-xl text-sm">確認完了</button>`);
-}
-
-function renderScryModal() {
-  const list = window._scryCards;
-  const html = `<p class="text-xs text-[#e6dcc8] mb-3">それぞれの表裏と、山札の「上」か「下」を選んでください：</p>
-    <div class="flex flex-wrap justify-center gap-4">
-      ${list.map((item, idx) => `
-        <div class="flex flex-col items-center gap-2 p-3 rounded-xl bg-[#12151c] border border-[#d4af37]/40">
-          ${renderCardFaceHTML(item.flipped ? item.card.faceB : item.card.faceA, true)}
-          <button onclick="window._scryCards[${idx}].flipped = !window._scryCards[${idx}].flipped; renderScryModal();" class="px-3 py-1 rounded bg-[#24304a] text-[11px] font-bold text-[#a8f0dc]">🔄 表裏反転</button>
-          <div class="flex gap-1 text-[11px]">
-            <button onclick="window._scryCards[${idx}].pos='top'; renderScryModal();" class="px-2.5 py-1 rounded ${item.pos==='top' ? 'bg-[#d4af37] text-[#141108] font-bold' : 'bg-[#24304a]'}">山札の上</button>
-            <button onclick="window._scryCards[${idx}].pos='bottom'; renderScryModal();" class="px-2.5 py-1 rounded ${item.pos==='bottom' ? 'bg-[#d4af37] text-[#141108] font-bold' : 'bg-[#24304a]'}">山札の下</button>
-          </div>
-        </div>
-      `).join('')}
-    </div>`;
-  openActionModal('🔮 技札【占】', html, `<button onclick="commitScry()" class="gold-btn px-5 py-2 rounded-xl text-sm">配置を確定</button>`);
-}
-function commitScry() {
-  const tops = [];
-  const bottoms = [];
-  window._scryCards.forEach(item => {
-    item.card.isFlipped = item.flipped;
-    if (item.pos === 'top') tops.push(item.card);
-    else bottoms.push(item.card);
-  });
-  state.deck = [...tops, ...state.deck, ...bottoms];
-  closeModal('modal-action');
-  addLog(`あなた は山札を占い、上${tops.length}枚・下${bottoms.length}枚に配置した。`, '#c7d7f4');
-  finishSkill();
-}
-
-/* =====================================================================
-   7. CPU AI LOGIC (Executes all 10 skills cleanly)
-   ===================================================================== */
-function cpuTakeTurn() {
-  if (state.deck.length === 0) checkDeckRebuild();
-  const cpu = state.players[1];
-  const drawn = state.deck.shift();
-  cpu.hand.push(drawn);
-  addLog('CPU は山札から1枚引いた。', '#b8c4db');
-
-  // Simple heuristic: prefer discarding duplicates or skill cards
-  const status = getPlayerPictureStatus(1);
-  let discardIdx = cpu.hand.findIndex(c => CARD_META[getVisibleFace(c)].kind === 'skill');
-  if (discardIdx === -1) {
-    const seen = new Set();
-    discardIdx = cpu.hand.findIndex(c => {
-      const f = getVisibleFace(c);
-      if (f === '絵J') return false;
-      if (seen.has(f)) return true;
-      seen.add(f);
-      return false;
+    // イベント登録
+    document.querySelectorAll("#playerCountGroup button").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("#playerCountGroup button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        state.playerCount = Number(b.dataset.val);
+      };
     });
-  }
-  if (discardIdx === -1) discardIdx = 0;
-
-  const discarded = cpu.hand.splice(discardIdx, 1)[0];
-  const face = getVisibleFace(discarded);
-  state.graveyard.unshift(discarded);
-  addLog(`CPU は「${face}」を墓地へ捨てた。`, '#f4efe6');
-
-  if (CARD_META[face].kind === 'skill') {
-    const sk = face === '技J' ? SKILL_KEYS[Math.floor(Math.random() * SKILL_KEYS.length)] : face;
-    setTimeout(() => resolveSkill(1, sk), 600);
-  } else {
-    setTimeout(() => enterTurnEnd(), 500);
-  }
-}
-
-function resolveCpuSkill(skillKey) {
-  const cpu = state.players[1];
-  const player = state.players[0];
-  addLog(`CPU が技札「${skillKey}」を発動！`, '#f3d77c');
-
-  switch (skillKey) {
-    case '引': {
-      const n = Math.min(1, state.deck.length);
-      for (let i = 0; i < n; i++) cpu.hand.push(state.deck.shift());
-      for (let i = 0; i < n; i++) state.graveyard.unshift(cpu.hand.pop());
-      break;
-    }
-    case '掴': {
-      if (state.deck.length > 0) {
-        const c = state.deck.shift();
-        if (Math.random() < 0.5) c.isFlipped = !c.isFlipped;
-        cpu.hand.push(c);
-        state.graveyard.unshift(cpu.hand.pop());
+    document.querySelectorAll("#cpuLevelGroup button").forEach(b => {
+      b.onclick = () => {
+        document.querySelectorAll("#cpuLevelGroup button").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        state.cpuLevel = b.dataset.val;
+      };
+    });
+    document.getElementById("btnStartGame").onclick = startGame;
+    document.getElementById("btnDrawTurn").onclick = () => {
+      drawFromDeck(state.players[0], false);
+      state.phase = "discard";
+      renderAll();
+    };
+    document.getElementById("btnDeclareWin").onclick = () => {
+      if (hasWinningHand(state.players[0])) {
+        state.winnerId = 0;
+        state.phase = "gameover";
+        addLog("あなたが5種を揃えて勝利宣言しました！");
+        renderAll();
       }
-      break;
-    }
-    case '操': {
-      const count = Math.min(5, state.deck.length);
-      const top = shuffle(state.deck.slice(0, count));
-      state.deck.splice(0, count, ...top);
-      break;
-    }
-    case '妨': {
-      const idx = Math.floor(Math.random() * player.hand.length);
-      const dis = player.hand.splice(idx, 1)[0];
-      state.graveyard.unshift(dis);
-      addLog(`CPUの「妨」であなたの「${getVisibleFace(dis)}」が捨てられた！`, '#e05a3e');
-      if (state.deck.length > 0) player.hand.push(state.deck.shift());
-      break;
-    }
-    case '肥': {
-      const count = Math.min(3, state.deck.length);
-      for (let i = 0; i < count; i++) state.graveyard.unshift(state.deck.shift());
-      break;
-    }
-    case '転': {
-      const idx = Math.floor(Math.random() * cpu.hand.length);
-      cpu.hand[idx].isFlipped = !cpu.hand[idx].isFlipped;
-      break;
-    }
-    case '廻': {
-      if (state.graveyard.length > 0) {
-        const c = state.graveyard.shift();
-        if (Math.random() < 0.5) c.isFlipped = !c.isFlipped;
-        cpu.hand.push(c);
-        state.graveyard.unshift(cpu.hand.pop());
+    };
+    document.getElementById("btnEndTurn").onclick = () => {
+      if (hasWinningHand(state.players[0])) {
+        state.winnerId = 0;
+        state.phase = "gameover";
+        addLog("あなたが5種を揃えて勝利宣言しました！");
+        renderAll();
+        return;
       }
-      break;
-    }
-    case '換': {
-      const cIdx = Math.floor(Math.random() * cpu.hand.length);
-      const pIdx = Math.floor(Math.random() * player.hand.length);
-      const cCard = cpu.hand.splice(cIdx, 1)[0];
-      const pCard = player.hand.splice(pIdx, 1)[0];
-      cpu.hand.push(pCard);
-      player.hand.push(cCard);
-      addLog('CPUの「換」で手札が1枚交換された！', '#f3d77c');
-      break;
-    }
-    case '見':
-      break;
-    case '占': {
-      if (state.deck.length > 0) {
-        const c = state.deck.shift();
-        state.deck.push(c);
+      nextTurn();
+    };
+    document.getElementById("btnResumeChain").onclick = () => processChainQueue();
+    document.getElementById("btnResumeSkill").onclick = () => {
+      if (state.suspendedSkill) {
+        openSkillModal(state.players[state.suspendedSkill.actorId], state.suspendedSkill.skillName);
       }
-      break;
-    }
-  }
-  finishSkill();
-}
-
-/* =====================================================================
-   8. RENDERING & UI HELPERS
-   ===================================================================== */
-function renderCardFaceHTML(faceKey, mini = false) {
-  const meta = CARD_META[faceKey] || { kind: 'picture', icon: '❓', name: faceKey };
-  let theme = 'face-picture';
-  if (meta.isJoker && meta.kind === 'picture') theme = 'face-joker-pic';
-  else if (meta.isJoker && meta.kind === 'skill') theme = 'face-joker-skill';
-  else if (meta.kind === 'skill') theme = 'face-skill';
-
-  return `
-    <div class="card-scene ${mini ? 'mini' : ''}">
-      <div class="card-face ${theme} justify-between">
-        <div class="w-full text-left text-[9px] font-bold opacity-75">${meta.kind === 'picture' ? '絵札' : '技札'}</div>
-        <div class="${mini ? 'text-xl' : 'text-3xl sm:text-4xl'}">${meta.icon}</div>
-        <div class="font-serif-jp font-bold ${mini ? 'text-[11px]' : 'text-xs sm:text-sm'} leading-tight text-center">${meta.name}</div>
-      </div>
-    </div>
-  `;
-}
-
-function renderAll() {
-  // Turn Badges
-  document.getElementById('cpu-turn-badge').classList.toggle('hidden', state.turn !== 1);
-  document.getElementById('player-turn-badge').classList.toggle('hidden', state.turn !== 0);
-
-  // CPU Hand
-  const cpuHandEl = document.getElementById('cpu-hand');
-  document.getElementById('cpu-hand-count').textContent = state.players[1].hand.length;
-  cpuHandEl.innerHTML = state.players[1].hand.map(() => `
-    <div class="card-scene mini">
-      <div class="card-face face-back-hidden justify-center">
-        <div class="text-[#d4af37]/60 font-serif-jp text-lg">逆</div>
-      </div>
-    </div>
-  `).join('');
-
-  // Deck (shows top visible face only)
-  document.getElementById('deck-count').textContent = state.deck.length;
-  const deckRender = document.getElementById('deck-card-render');
-  if (state.deck.length > 0) {
-    deckRender.innerHTML = renderCardFaceHTML(getVisibleFace(state.deck[0]));
-  } else {
-    deckRender.innerHTML = `<div class="card-scene flex items-center justify-center border-2 border-dashed border-[#d4af37]/40 rounded-xl text-xs text-[#9fb0ce]">空</div>`;
-  }
-
-  // Graveyard
-  document.getElementById('graveyard-count').textContent = state.graveyard.length;
-  const graveRender = document.getElementById('graveyard-card-render');
-  if (state.graveyard.length > 0) {
-    graveRender.innerHTML = renderCardFaceHTML(getVisibleFace(state.graveyard[0]));
-  } else {
-    graveRender.innerHTML = `<div class="card-scene flex items-center justify-center border-2 border-dashed border-[#7e94be]/40 rounded-xl text-xs text-[#9fb0ce]">なし</div>`;
-  }
-
-  // Player Hand
-  const pHandEl = document.getElementById('player-hand');
-  const isDiscardable = (state.turn === 0 && (state.phase === 'DISCARD' || (state.phase === 'SKILL_RESOLVE' && state.skillContext?.mode === 'discard')));
-  pHandEl.innerHTML = state.players[0].hand.map((c, idx) => `
-    <div class="cursor-pointer ${isDiscardable ? 'hover:-translate-y-2 transition' : ''}" onclick="handlePlayerHandClick(${idx})">
-      ${renderCardFaceHTML(getVisibleFace(c))}
-    </div>
-  `).join('');
-
-  // Win Tracker
-  const status = getPlayerPictureStatus(0);
-  const tracker = document.getElementById('win-tracker');
-  tracker.innerHTML = PICTURE_TYPES.map(t => {
-    const has = status.found.has(t);
-    return `<span class="px-1.5 py-0.5 rounded border ${has ? 'bg-[#d4af37] text-[#141108] border-[#f3d77c] font-bold' : 'bg-[#12151c] text-[#6d7c99] border-[#2e3c59]'}">${t}</span>`;
-  }).join('') + (status.jokers > 0 ? `<span class="px-1.5 py-0.5 rounded bg-[#fff3cc] text-[#141108] font-bold">✨+${status.jokers}</span>` : '');
-
-  // Win Declare Button
-  const winBtn = document.getElementById('btn-declare-win');
-  const endBtn = document.getElementById('btn-end-turn');
-  if (state.phase === 'TURN_END' && state.turn === 0 && status.isComplete) {
-    winBtn.classList.remove('hidden');
-    endBtn.classList.remove('hidden');
-  } else {
-    winBtn.classList.add('hidden');
-    endBtn.classList.add('hidden');
-  }
-}
-
-/* =====================================================================
-   9. MODALS: ENCYCLOPEDIA, GRAVEYARD, ACTION
-   ===================================================================== */
-function openEncyclopedia(tab = 'rules') {
-  document.getElementById('modal-encyclopedia').classList.remove('hidden');
-  switchEncyclopediaTab(tab);
-}
-function switchEncyclopediaTab(tab) {
-  ['rules', 'pictures', 'skills'].forEach(t => {
-    const btn = document.getElementById(`tab-${t}`);
-    btn.classList.toggle('border-[#d4af37]', t === tab);
-    btn.classList.toggle('text-[#f3d77c]', t === tab);
-    btn.classList.toggle('border-transparent', t !== tab);
-    btn.classList.toggle('text-[#9fb0ce]', t !== tab);
-  });
-
-  const el = document.getElementById('encyclopedia-content');
-  if (tab === 'rules') {
-    el.innerHTML = `
-      <div class="space-y-3">
-        <div class="p-3 rounded-xl bg-[#12151c] border border-[#d4af37]/30">
-          <div class="font-bold text-[#f3d77c] mb-1">🎯 勝利条件</div>
-          <p>自分から見えている向き（表面）で、<strong>「王・女王・市民・土地・資源」の5種類の絵札</strong>を手札に揃え、ターン終了時に宣言すれば勝利です。</p>
-        </div>
-        <div class="p-3 rounded-xl bg-[#12151c] border border-[#d4af37]/30">
-          <div class="font-bold text-[#f3d77c] mb-1">🃏 両面プリント構造</div>
-          <p>2人プレイでは物理21枚（絵札21面・技札21面）のカードを使用します。山札の一番上は表面だけが見えます。</p>
-        </div>
-        <div class="p-3 rounded-xl bg-[#12151c] border border-[#d4af37]/30">
-          <div class="font-bold text-[#f3d77c] mb-1">🔄 ターンの流れ</div>
-          <ol class="list-decimal list-inside space-y-1">
-            <li>山札からカードを1枚引く（表裏変更不可）</li>
-            <li>手札から1枚選んで墓地へ捨てる</li>
-            <li>捨てたカードの表が<strong>技札</strong>なら効果を必ず実行</li>
-            <li>山札が尽きたら、技札の処理終了後に墓地全体をシャッフルして新山札にする</li>
-          </ol>
-        </div>
-      </div>`;
-  } else if (tab === 'pictures') {
-    el.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-      ${[...PICTURE_TYPES, '絵J'].map(k => `
-        <div class="flex items-center gap-3 p-3 rounded-xl bg-[#12151c] border border-[#d4af37]/30">
-          <div class="text-3xl">${CARD_META[k].icon}</div>
-          <div>
-            <div class="font-serif-jp font-bold text-[#f3d77c]">${CARD_META[k].name}</div>
-            <div class="text-[11px] text-[#c7d7f4]">${CARD_META[k].desc}</div>
-          </div>
-        </div>
-      `).join('')}
-    </div>`;
-  } else {
-    el.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-      ${[...SKILL_KEYS, '技J'].map(k => `
-        <div class="flex items-start gap-3 p-3 rounded-xl bg-[#12151c] border border-[#7e94be]/40">
-          <div class="text-2xl mt-0.5">${CARD_META[k].icon}</div>
-          <div>
-            <div class="font-serif-jp font-bold text-[#f3d77c]">${CARD_META[k].name}</div>
-            <div class="text-[11px] text-[#e6dcc8]">${CARD_META[k].desc}</div>
-          </div>
-        </div>
-      `).join('')}
-    </div>`;
-  }
-}
-
-function openGraveyardModal() {
-  const html = state.graveyard.length === 0
-    ? `<p class="text-center text-sm text-[#9fb0ce] py-6">墓地にカードはありません。</p>`
-    : `<div class="flex flex-wrap justify-center gap-2 max-h-[60vh] overflow-y-auto">${state.graveyard.map(c => renderCardFaceHTML(getVisibleFace(c), true)).join('')}</div>`;
-  openActionModal(`🪦 墓地一覧（${state.graveyard.length}枚）`, html, `<button onclick="closeModal('modal-action')" class="gold-btn px-5 py-2 rounded-xl text-sm">閉じる</button>`);
-}
-
-function openActionModal(title, bodyHtml, footerHtml) {
-  document.getElementById('modal-action-title').textContent = title;
-  document.getElementById('modal-action-body').innerHTML = bodyHtml;
-  document.getElementById('modal-action-footer').innerHTML = footerHtml;
-  document.getElementById('modal-action').classList.remove('hidden');
-}
-
-function closeModal(id) {
-  document.getElementById(id).classList.add('hidden');
-}
-
-function toggleLogPanel() {
-  document.getElementById('log-panel').classList.toggle('hidden');
-}
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js'));
-}
-</script>
+    };
+    document.getElementById("btnOpenGraveyard").onclick = openGraveyardModal;
+    document.getElementById("btnGraveyardInline").onclick = openGraveyardModal;
+    document.getElementById("btnOpenGuide").onclick = openGuideModal;
+    document.getElementById("modalClose").onclick = closeModal;
+    document.getElementById("btnBackHome").onclick = () => {
+      document.getElementById("gameScreen").style.display = "none";
+      document.getElementById("homeScreen").style.display = "block";
+    };
+  </script>
 </body>
 </html>
