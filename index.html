@@ -319,7 +319,7 @@
 
       <div id="chainBanner" class="chain-banner">
         <span id="chainBannerText">連鎖待機中</span>
-        <button id="btnResumeChain" type="button" class="primary">連鎖を実行</button>
+        <button id="btnResumeChain" type="button" class="primary">次の技札を実行</button>
       </div>
 
       <div id="privacyCurtain" class="privacy-curtain" style="display:none;">
@@ -386,13 +386,13 @@
     const SKILL_DESC = {
       "引": "山札から2枚まで引き（表裏変更不可）、引いた枚数分手札から捨てる。",
       "掴": "山札から1枚引き（表裏変更可）、手札から1枚捨てる。",
-      "操": "山札の上から5枚の表面を見て順序を並べ替える（表裏変更不可）。",
+      "操": "山札の上から3枚の表面を見て順序を並べ替える（表裏変更不可）。",
       "妨": "相手1人を選び、手札を1枚捨てさせ、相手は1枚引く。",
       "肥": "山札の上から3枚を墓地へ送る。",
       "転": "任意のプレイヤー1人の手札を2枚まで反転（絵札⇄技札）させる。",
       "廻": "墓地から1枚選び（表裏選択可）手札に加え、1枚捨てる。",
       "換": "自分と相手1人が1枚ずつ選び交換する（表裏選択可）。",
-      "見": "相手1人の手札を1枚確認する。",
+      "見": "相手の手札を1枚確認し、表裏を変更してもよい。",
       "占": "山札の上から2枚を見て、上下へ配置する（表裏変更可）。",
       "技札ジョーカー": "墓地へ捨てたタイミングで任意の技札として発動。"
     };
@@ -435,7 +435,7 @@
       deck: [],
       graveyard: [],
       logs: [],
-      chainQueue: [],
+      chainQueue: [], // FIFO: pushで追加、shiftで先頭（捨てた順）から解決
       chainCount: 0,
       pendingDiscardCount: 0,
       pendingSkillCtx: null,
@@ -543,7 +543,7 @@
         if (state.chainCount < MAX_CHAIN) {
           const skillName = face.isJoker ? (options.chosenSkillName || "引") : face.name;
           state.chainQueue.push({ actorId: player.id, skillName, isJoker: face.isJoker });
-          addLog(`連鎖発生：${player.name} の「${skillName}」がキューに追加されました。`);
+          addLog(`連鎖追加（#${state.chainQueue.length}）：${player.name} の「${skillName}」`);
         } else {
           addLog("連鎖上限（8回）に達したため打ち切られました。");
         }
@@ -592,7 +592,13 @@
       maybeRunCpu();
     }
 
+    // 厳密なFIFO（捨てた順）処理
     function processChainQueue() {
+      if (state.pendingDiscardCount > 0) {
+        state.phase = "discard";
+        renderAll();
+        return;
+      }
       if (state.chainQueue.length === 0) {
         rebuildDeckFromGraveyardIfEmpty();
         state.phase = "discard";
@@ -600,7 +606,7 @@
         maybeRunCpu();
         return;
       }
-      const item = state.chainQueue.shift();
+      const item = state.chainQueue.shift(); // 必ず先頭（最初に捨てた技札）から取り出す
       state.chainCount += 1;
       const actor = state.players[item.actorId];
       state.phase = "chain";
@@ -641,14 +647,22 @@
           btn.textContent = `${n}枚引く`;
           btn.style.marginRight = "8px";
           btn.onclick = () => {
-            for (let i = 0; i < n; i++) drawFromDeck(actor, false);
-            state.pendingDiscardCount = n;
+            let drawn = 0;
+            for (let i = 0; i < n; i++) {
+              if (drawFromDeck(actor, false)) drawn++;
+            }
+            state.pendingDiscardCount = drawn;
+            addLog(`引：${drawn}枚引きました。${drawn}枚手札から捨ててください。`);
             state.pendingSkillCtx = null;
             state.suspendedSkill = null;
             updateResumeButton();
             closeModal();
-            state.phase = "discard";
-            renderAll();
+            if (drawn === 0) {
+              finishHumanSkill();
+            } else {
+              state.phase = "discard";
+              renderAll();
+            }
           };
           body.appendChild(btn);
         });
@@ -658,17 +672,119 @@
           btn.textContent = `1枚引き、${faceKey === "picture" ? "絵札面" : "技札面"}を上にする`;
           btn.style.marginRight = "8px";
           btn.onclick = () => {
-            drawFromDeck(actor, true, faceKey);
-            state.pendingDiscardCount = 1;
+            const c = drawFromDeck(actor, true, faceKey);
+            state.pendingDiscardCount = c ? 1 : 0;
             state.pendingSkillCtx = null;
             state.suspendedSkill = null;
             updateResumeButton();
             closeModal();
-            state.phase = "discard";
-            renderAll();
+            if (!c) {
+              finishHumanSkill();
+            } else {
+              state.phase = "discard";
+              renderAll();
+            }
           };
           body.appendChild(btn);
         });
+      } else if (skillName === "操") {
+        // 操：5枚ではなく3枚
+        const top3 = [];
+        for (let i = 0; i < 3 && state.deck.length > 0; i++) top3.push(state.deck.pop());
+        if (top3.length === 0) {
+          addLog("操：山札が空のため不発。");
+          finishHumanSkill();
+          return;
+        }
+        const order = top3.map((_, i) => i);
+        const list = document.createElement("div");
+        list.className = "cards-row";
+        const renderOrder = () => {
+          list.innerHTML = "";
+          order.forEach((idx, pos) => {
+            const c = top3[idx];
+            const f = visibleFace(c);
+            const box = document.createElement("div");
+            box.className = `play-card mini kind-${f.kind}`;
+            box.innerHTML = `<span class="badge ${f.kind}">${pos + 1}番目</span><div class="card-icon-wrap">${cardIconSvg(f.name, f.kind)}</div><div class="card-name">${f.name}</div>`;
+            const upBtn = document.createElement("button");
+            upBtn.textContent = "↑";
+            upBtn.disabled = pos === 0;
+            upBtn.onclick = () => { [order[pos - 1], order[pos]] = [order[pos], order[pos - 1]]; renderOrder(); };
+            const dnBtn = document.createElement("button");
+            dnBtn.textContent = "↓";
+            dnBtn.disabled = pos === order.length - 1;
+            dnBtn.onclick = () => { [order[pos + 1], order[pos]] = [order[pos], order[pos + 1]]; renderOrder(); };
+            box.appendChild(upBtn);
+            box.appendChild(dnBtn);
+            list.appendChild(box);
+          });
+        };
+        renderOrder();
+        body.appendChild(list);
+        const okBtn = document.createElement("button");
+        okBtn.className = "primary";
+        okBtn.style.marginTop = "10px";
+        okBtn.textContent = "この順序で山札に戻す";
+        okBtn.onclick = () => {
+          for (let i = order.length - 1; i >= 0; i--) state.deck.push(top3[order[i]]);
+          addLog(`操：山札の上から${top3.length}枚を並び替えました。`);
+          finishHumanSkill();
+        };
+        body.appendChild(okBtn);
+      } else if (skillName === "見") {
+        // 見：相手の手札を1枚確認し、表裏を変更してもよい
+        const targets = state.players.filter(p => p.id !== actor.id);
+        const info = document.createElement("p");
+        info.textContent = "確認する相手を選んでください。";
+        body.appendChild(info);
+        const listWrap = document.createElement("div");
+        targets.forEach(t => {
+          const tBtn = document.createElement("button");
+          tBtn.textContent = `${t.name} を選ぶ`;
+          tBtn.style.margin = "4px";
+          tBtn.onclick = () => {
+            listWrap.innerHTML = `<p><strong>${t.name}</strong> の確認するカードを1枚選んでください。</p>`;
+            const row = document.createElement("div");
+            row.className = "cards-row";
+            t.hand.forEach((c, idx) => {
+              const back = oppBackFace(c);
+              const box = document.createElement("div");
+              box.className = `play-card mini kind-${back.kind}`;
+              box.innerHTML = `<span class="badge ${back.kind}">裏：${back.name}</span><div class="card-icon-wrap">${cardIconSvg(back.name, back.kind)}</div><div class="card-name">カード${idx + 1}</div>`;
+              const pickBtn = document.createElement("button");
+              pickBtn.className = "primary";
+              pickBtn.textContent = "見る";
+              pickBtn.onclick = () => {
+                const front = visibleFace(c);
+                addLog(`見：${t.name} のカード（表：${front.name}）を確認しました。`);
+                listWrap.innerHTML = `<p><strong>確認結果：</strong>相手から見えている表側は <strong>「${front.name}（${front.kind === "picture" ? "絵札" : "技札"}）」</strong> です。</p>`;
+                const keepBtn = document.createElement("button");
+                keepBtn.textContent = "そのままにする";
+                keepBtn.style.marginRight = "8px";
+                keepBtn.onclick = () => {
+                  addLog(`見：${t.name} のカードの表裏は変更しませんでした。`);
+                  finishHumanSkill();
+                };
+                const flipBtn = document.createElement("button");
+                flipBtn.className = "primary";
+                flipBtn.textContent = "表裏を反転させる";
+                flipBtn.onclick = () => {
+                  c.faceUp = c.faceUp === "picture" ? "skill" : "picture";
+                  addLog(`見：${t.name} のカードの表裏を反転させました。`);
+                  finishHumanSkill();
+                };
+                listWrap.appendChild(keepBtn);
+                listWrap.appendChild(flipBtn);
+              };
+              box.appendChild(pickBtn);
+              row.appendChild(box);
+            });
+            listWrap.appendChild(row);
+          };
+          body.appendChild(tBtn);
+        });
+        body.appendChild(listWrap);
       } else if (skillName === "転") {
         state.players.forEach(p => {
           const btn = document.createElement("button");
@@ -734,10 +850,20 @@
           state.graveyard.push(state.deck.pop());
         }
       } else if (skillName === "引") {
-        drawFromDeck(cpu, false);
-        if (cpu.hand.length > 5) discardCard(cpu, cpu.hand[0].id, { allowChain: true });
+        const c = drawFromDeck(cpu, false);
+        if (c && cpu.hand.length > 5) discardCard(cpu, cpu.hand[0].id, { allowChain: true });
       } else if (skillName === "転" && cpu.hand.length > 0) {
         cpu.hand[0].faceUp = cpu.hand[0].faceUp === "picture" ? "skill" : "picture";
+      } else if (skillName === "見") {
+        const target = state.players.find(p => p.id !== cpu.id);
+        if (target && target.hand.length > 0) {
+          const card = target.hand[0];
+          if (visibleFace(card).kind === "picture" && Math.random() < 0.5) {
+            card.faceUp = card.faceUp === "picture" ? "skill" : "picture";
+            addLog(`${cpu.name} の「見」：${target.name} のカードを確認し反転させました。`);
+            return;
+          }
+        }
       }
       addLog(`${cpu.name} が「${skillName}」を実行しました。`);
     }
@@ -770,7 +896,7 @@
           if (pick) discardCard(p, pick.id, { allowChain: true });
           state.chainCount = 0;
           processChainQueue();
-          if (state.chainQueue.length === 0) nextTurn();
+          if (state.chainQueue.length === 0 && state.pendingDiscardCount === 0) nextTurn();
         }
       }, 500);
     }
@@ -827,6 +953,7 @@
           content.innerHTML = `
             <p><strong>勝利条件：</strong>5種を揃えターン終了時に宣言。</p>
             <p><strong>手札の可視範囲：</strong>自分の手札は表側のみ、相手の手札は裏側のみ表示されます。</p>
+            <p><strong>処理順：</strong>技札は必ず「捨てた順（FIFO）」に解決されます。</p>
           `;
         } else if (key === "picture") {
           content.innerHTML = `<div class="grid-2">${
@@ -883,13 +1010,12 @@
       const canAct = !p.isCpu && state.phase !== "gameover" && !state.handHiddenForPass;
       document.getElementById("btnDrawTurn").disabled = !(canAct && state.phase === "draw");
       document.getElementById("btnDeclareWin").disabled = !(canAct && hasWinningHand(p));
-      document.getElementById("btnEndTurn").disabled = !(canAct && state.phase === "discard" && state.pendingDiscardCount === 0);
+      document.getElementById("btnEndTurn").disabled = !(canAct && state.phase === "discard" && state.pendingDiscardCount === 0 && state.chainQueue.length === 0);
 
       const curtain = document.getElementById("privacyCurtain");
       curtain.style.display = state.handHiddenForPass && state.phase !== "gameover" ? "block" : "none";
       document.getElementById("curtainTitle").textContent = `${p.name} の手番です`;
 
-      // 相手の手札：裏側（あなたから見える面）のみ表示
       const oppArea = document.getElementById("opponentsArea");
       oppArea.innerHTML = "";
       state.players.filter(pl => pl.id !== viewer.id).forEach(pl => {
@@ -907,7 +1033,6 @@
         oppArea.appendChild(box);
       });
 
-      // 山札・墓地
       document.getElementById("deckCount").textContent = `${state.deck.length}枚`;
       const topDeck = state.deck[state.deck.length - 1];
       document.getElementById("deckTopPreview").innerHTML = topDeck
@@ -921,9 +1046,8 @@
 
       const chainBanner = document.getElementById("chainBanner");
       chainBanner.classList.toggle("show", state.chainQueue.length > 0 && !p.isCpu);
-      document.getElementById("chainBannerText").textContent = `連鎖キュー：${state.chainQueue.length}件待機中`;
+      document.getElementById("chainBannerText").textContent = `連鎖キュー（捨てた順）：${state.chainQueue.map(x => x.skillName).join(" → ")}`;
 
-      // 自分の手札：表側のみ表示（裏側は非表示）
       document.getElementById("activeHandTitle").textContent = `${viewer.name} の手札（表側のみ・${viewer.hand.length}枚）`;
       document.getElementById("handHint").textContent = hasWinningHand(viewer) ? "5種達成中！" : "";
       const handArea = document.getElementById("playerHandArea");
@@ -961,7 +1085,7 @@
           discardCard(viewer, card.id, { allowChain: true });
           state.chainCount = 0;
           processChainQueue();
-          if (state.chainQueue.length === 0) nextTurn();
+          if (state.chainQueue.length === 0 && state.pendingDiscardCount === 0) nextTurn();
         };
         actions.appendChild(discardBtn);
         el.appendChild(actions);
