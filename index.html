@@ -1073,7 +1073,7 @@
         discardBtn.className = "primary";
         discardBtn.textContent = "捨てる";
         const isViewerTurn = (viewer.id === state.turnIndex && !viewer.isCpu);
-        discardBtn.disabled = !(isViewerTurn && (state.phase === "discard" || state.pendingDiscardCount > 0));
+        discardBtn.disabled = !(isViewerTurn && (state.phase === "discard" || state.pendingDiscardCount > 0
         discardBtn.onclick = () => {
           if (state.pendingDiscardCount > 0) {
             state.pendingDiscardCount -= 1;
@@ -1082,6 +1082,11 @@
             if (state.pendingDiscardCount === 0) processChainQueue();
             return;
           }
+          discardCard(viewer, card.id, { allowChain: true });
+          state.chainCount = 0;
+          processChainQueue();
+          // ※ここでは nextTurn() を呼ばない（モーダルや連鎖が終わるまで待機する）
+        };
           discardCard(viewer, card.id, { allowChain: true });
           state.chainCount = 0;
           processChainQueue();
