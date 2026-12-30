@@ -606,7 +606,7 @@
         maybeRunCpu();
         return;
       }
-      const item = state.chainQueue.shift(); // 必ず先頭（最初に捨てた技札）から取り出す
+      const item = state.chainQueue.shift(); // 捨てた順（FIFO）
       state.chainCount += 1;
       const actor = state.players[item.actorId];
       state.phase = "chain";
@@ -621,6 +621,7 @@
         openSkillModal(actor, item.skillName);
       }
     }
+
 
     function openSkillModal(actor, skillName) {
       state.pendingSkillCtx = { actorId: actor.id, skillName };
